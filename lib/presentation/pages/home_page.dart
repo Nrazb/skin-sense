@@ -10,6 +10,7 @@ import 'package:skin_sense/presentation/widgets/coming_soon.dart';
 import 'package:skin_sense/presentation/widgets/info_chip.dart';
 import 'package:skin_sense/presentation/widgets/primary_button.dart';
 import 'package:skin_sense/presentation/widgets/soft_card.dart';
+import 'package:skin_sense/presentation/widgets/stat_tile.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -24,11 +25,7 @@ class _HomePageState extends State<HomePage> {
   void _scrollToGuide() {
     final target = _guideKey.currentContext;
     if (target == null) return;
-    Scrollable.ensureVisible(
-      target,
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeOut,
-    );
+    Scrollable.ensureVisible(target, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
   }
 
   @override
@@ -53,34 +50,19 @@ class _HomePageState extends State<HomePage> {
                               Container(
                                 width: 7,
                                 height: 7,
-                                decoration: const BoxDecoration(
-                                  color: AppColors.accentBright,
-                                  shape: BoxShape.circle,
-                                ),
+                                decoration: const BoxDecoration(color: AppColors.accentBright, shape: BoxShape.circle),
                               ),
                               const SizedBox(width: 8),
                               Flexible(
                                 child: Text(
                                   'SELAMAT DATANG DI SKINSENSE',
-                                  style: appText(
-                                    11,
-                                    weight: FontWeight.w700,
-                                    color: AppColors.textMuted,
-                                    spacing: 0.6,
-                                  ),
+                                  style: appText(11, weight: FontWeight.w700, color: AppColors.textMuted, spacing: 0.6),
                                 ),
                               ),
                             ],
                           ),
                           const SizedBox(height: 6),
-                          Text(
-                            'Halo! Yuk kenali kulitmu',
-                            style: appText(
-                              28,
-                              weight: FontWeight.w800,
-                              height: 1.15,
-                            ),
-                          ),
+                          Text('Halo! Yuk kenali kulitmu', style: appText(28, weight: FontWeight.w800, height: 1.15)),
                         ],
                       ),
                     ),
@@ -88,36 +70,21 @@ class _HomePageState extends State<HomePage> {
                     CircleIconButton(
                       icon: Icons.chevron_left_rounded,
                       label: 'Lihat pengenalan aplikasi',
-                      onPressed: () => Navigator.of(
-                        context,
-                      ).pushReplacementNamed(AppRoutes.onboarding),
+                      onPressed: () => Navigator.of(context).pushReplacementNamed(AppRoutes.onboarding),
                     ),
                   ],
                 ),
                 const SizedBox(height: 16),
                 HeroScanCard(
-                  onScan: () =>
-                      context.read<NavigationCubit>().select(AppTab.scan),
+                  onScan: () => context.read<NavigationCubit>().select(AppTab.scan),
                   onGuide: _scrollToGuide,
                 ),
                 const SizedBox(height: 14),
                 const Row(
                   children: [
-                    Expanded(
-                      child: StatTile(
-                        icon: Icons.verified_outlined,
-                        label: 'MODEL CNN',
-                        value: '98.4% Akurasi',
-                      ),
-                    ),
+                    Expanded(child: StatTile(icon: Icons.verified_outlined, label: 'MODEL CNN', value: '98.4% Akurasi')),
                     SizedBox(width: 12),
-                    Expanded(
-                      child: StatTile(
-                        icon: Icons.lock_open_outlined,
-                        label: 'AKSES TAMU',
-                        value: 'Tanpa Login',
-                      ),
-                    ),
+                    Expanded(child: StatTile(icon: Icons.lock_open_outlined, label: 'AKSES TAMU', value: 'Tanpa Login')),
                   ],
                 ),
                 const SizedBox(height: 16),
@@ -168,21 +135,12 @@ class HeroScanCard extends StatelessWidget {
           const SizedBox(height: 18),
           Text(
             'Analisis Kondisi Wajah Secara Akurat & Personal',
-            style: appText(
-              25,
-              weight: FontWeight.w800,
-              color: Colors.white,
-              height: 1.2,
-            ),
+            style: appText(25, weight: FontWeight.w800, color: Colors.white, height: 1.2),
           ),
           const SizedBox(height: 10),
           Text(
             'Ambil 1 foto wajah untuk klasifikasi tipe kulit CNN dan rekomendasi produk lokal terkurasi.',
-            style: appText(
-              14,
-              color: Colors.white.withAlpha(225),
-              height: 1.45,
-            ),
+            style: appText(14, color: Colors.white.withAlpha(225), height: 1.45),
           ),
           const SizedBox(height: 20),
           Row(
@@ -203,9 +161,7 @@ class HeroScanCard extends StatelessWidget {
                   backgroundColor: Colors.white.withAlpha(30),
                   foregroundColor: Colors.white,
                   fixedSize: const Size(56, 56),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(18),
-                  ),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                 ),
               ),
             ],
@@ -216,81 +172,14 @@ class HeroScanCard extends StatelessWidget {
   }
 }
 
-class StatTile extends StatelessWidget {
-  const StatTile({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
-
-  final IconData icon;
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return SoftCard(
-      radius: 22,
-      padding: const EdgeInsets.all(14),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: const BoxDecoration(
-              color: AppColors.tint,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, size: 22),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: appText(
-                    10,
-                    weight: FontWeight.w700,
-                    color: AppColors.textMuted,
-                    spacing: 0.6,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  value,
-                  style: appText(15, weight: FontWeight.w800, height: 1.2),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 class PhotoTipsCard extends StatelessWidget {
   const PhotoTipsCard({super.key});
 
   static const _tips = [
-    _Tip(
-      Icons.wb_sunny_outlined,
-      'Cahaya Cukup',
-      'Hindari bayangan tajam atau backlight agar kontur jelas.',
-    ),
-    _Tip(
-      Icons.face_retouching_off_outlined,
-      'Tanpa Makeup',
-      'Agar tekstur dan pori kulit wajah terbaca dengan akurat.',
-    ),
-    _Tip(
-      Icons.filter_vintage_outlined,
-      'Tanpa Filter',
-      'Pertahankan warna alami dan saturasi asli kulit wajah.',
-    ),
+    _Tip(Icons.wb_sunny_outlined, 'Cahaya Cukup', 'Hindari bayangan tajam atau backlight agar kontur jelas.'),
+    _Tip(Icons.face_retouching_off_outlined, 'Tanpa Makeup', 'Agar tekstur dan pori kulit wajah terbaca dengan akurat.'),
+    _Tip(Icons.filter_vintage_outlined, 'Tanpa Filter', 'Pertahankan warna alami dan saturasi asli kulit wajah.'),
   ];
 
   @override
@@ -307,19 +196,11 @@ class PhotoTipsCard extends StatelessWidget {
                 Container(
                   width: 36,
                   height: 36,
-                  decoration: const BoxDecoration(
-                    color: AppColors.tint,
-                    shape: BoxShape.circle,
-                  ),
+                  decoration: const BoxDecoration(color: AppColors.tint, shape: BoxShape.circle),
                   child: const Icon(Icons.lightbulb_outline_rounded, size: 18),
                 ),
                 const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Tips Foto yang Baik',
-                    style: appText(17, weight: FontWeight.w800),
-                  ),
-                ),
+                Expanded(child: Text('Tips Foto yang Baik', style: appText(17, weight: FontWeight.w800))),
                 InfoChip(label: '${_tips.length} Langkah', size: 11),
               ],
             ),
@@ -335,10 +216,7 @@ class PhotoTipsCard extends StatelessWidget {
                     Container(
                       width: 40,
                       height: 40,
-                      decoration: const BoxDecoration(
-                        color: AppColors.tint,
-                        shape: BoxShape.circle,
-                      ),
+                      decoration: const BoxDecoration(color: AppColors.tint, shape: BoxShape.circle),
                       child: Icon(tip.icon, size: 20),
                     ),
                     const SizedBox(width: 12),
@@ -346,19 +224,9 @@ class PhotoTipsCard extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            tip.title,
-                            style: appText(15, weight: FontWeight.w800),
-                          ),
+                          Text(tip.title, style: appText(15, weight: FontWeight.w800)),
                           const SizedBox(height: 2),
-                          Text(
-                            tip.description,
-                            style: appText(
-                              12,
-                              color: AppColors.textMuted,
-                              height: 1.35,
-                            ),
-                          ),
+                          Text(tip.description, style: appText(12, color: AppColors.textMuted, height: 1.35)),
                         ],
                       ),
                     ),
@@ -376,34 +244,14 @@ class SkinGuideCard extends StatelessWidget {
   const SkinGuideCard({super.key});
 
   static const guides = [
-    _Guide(
-      Icons.sentiment_satisfied_alt_outlined,
-      'Normal',
-      'Seimbang',
-      'Keseimbangan minyak & hidrasi ideal, pori halus dan tekstur kenyal tanpa sensasi berminyak.',
-      'Proteksi',
-    ),
-    _Guide(
-      Icons.water_drop_outlined,
-      'Berminyak',
-      'Sebum aktif',
-      'Produksi sebum berlebih, rentan kilap di area T-zone dan pori tampak lebih besar.',
-      'Kontrol Sebum',
-    ),
-    _Guide(
-      Icons.grain_rounded,
-      'Kering',
-      'Kurang lembap',
-      'Minyak dan kadar air rendah, kulit terasa kencang, kusam, dan mudah mengelupas.',
-      'Hidrasi & Barrier',
-    ),
-    _Guide(
-      Icons.contrast_rounded,
-      'Kombinasi',
-      'Dua karakter',
-      'T-zone cenderung berminyak sementara pipi normal hingga kering.',
-      'Keseimbangan Zona',
-    ),
+    _Guide(Icons.sentiment_satisfied_alt_outlined, 'Normal', 'Seimbang',
+        'Keseimbangan minyak & hidrasi ideal, pori halus dan tekstur kenyal tanpa sensasi berminyak.', 'Proteksi'),
+    _Guide(Icons.water_drop_outlined, 'Berminyak', 'Sebum aktif',
+        'Produksi sebum berlebih, rentan kilap di area T-zone dan pori tampak lebih besar.', 'Kontrol Sebum'),
+    _Guide(Icons.grain_rounded, 'Kering', 'Kurang lembap',
+        'Minyak dan kadar air rendah, kulit terasa kencang, kusam, dan mudah mengelupas.', 'Hidrasi & Barrier'),
+    _Guide(Icons.contrast_rounded, 'Kombinasi', 'Dua karakter',
+        'T-zone cenderung berminyak sementara pipi normal hingga kering.', 'Keseimbangan Zona'),
   ];
 
   @override
@@ -425,103 +273,64 @@ class SkinGuideCard extends StatelessWidget {
                     children: [
                       Text(
                         'EKSPLORASI DERMATOLOGI',
-                        style: appText(
-                          10,
-                          weight: FontWeight.w700,
-                          color: AppColors.textMuted,
-                          spacing: 0.6,
-                        ),
+                        style: appText(10, weight: FontWeight.w700, color: AppColors.textMuted, spacing: 0.6),
                       ),
-                      Text(
-                        'Panduan Tipe Kulit',
-                        style: appText(19, weight: FontWeight.w800),
-                      ),
+                      Text('Panduan Tipe Kulit', style: appText(19, weight: FontWeight.w800)),
                     ],
                   ),
                 ),
-                Text(
-                  'Geser',
-                  style: appText(
-                    13,
-                    weight: FontWeight.w700,
-                    color: AppColors.accentText,
-                  ),
-                ),
+                Text('Geser', style: appText(13, weight: FontWeight.w700, color: AppColors.accentText)),
                 const SizedBox(width: 2),
-                const Icon(
-                  Icons.arrow_forward_rounded,
-                  size: 16,
-                  color: AppColors.accentText,
-                ),
+                const Icon(Icons.arrow_forward_rounded, size: 16, color: AppColors.accentText),
               ],
             ),
           ),
           const SizedBox(height: 14),
           SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.only(right: 16),
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final g in guides)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 12),
-                      child: SizedBox(
-                        width: 232,
-                        child: SoftCard(
-                          radius: 20,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Container(
-                                    width: 40,
-                                    height: 40,
-                                    decoration: const BoxDecoration(
-                                      color: AppColors.tint,
-                                      shape: BoxShape.circle,
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.only(right: 16),
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final g in guides)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 12),
+                        child: SizedBox(
+                          width: 232,
+                          child: SoftCard(
+                            radius: 20,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Container(
+                                      width: 40,
+                                      height: 40,
+                                      decoration: const BoxDecoration(color: AppColors.tint, shape: BoxShape.circle),
+                                      child: Icon(g.icon, size: 20),
                                     ),
-                                    child: Icon(g.icon, size: 20),
-                                  ),
-                                  const Spacer(),
-                                  InfoChip(label: g.tag, size: 11),
-                                ],
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                g.name,
-                                style: appText(20, weight: FontWeight.w800),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                g.description,
-                                style: appText(
-                                  13,
-                                  color: AppColors.textMuted,
-                                  height: 1.4,
+                                    const Spacer(),
+                                    InfoChip(label: g.tag, size: 11),
+                                  ],
                                 ),
-                              ),
-                              const Spacer(),
-                              const SizedBox(height: 10),
-                              Text(
-                                'Fokus: ${g.focus}',
-                                style: appText(
-                                  12,
-                                  weight: FontWeight.w600,
-                                  color: AppColors.textMuted,
-                                ),
-                              ),
-                            ],
+                                const SizedBox(height: 12),
+                                Text(g.name, style: appText(20, weight: FontWeight.w800)),
+                                const SizedBox(height: 4),
+                                Text(g.description, style: appText(13, color: AppColors.textMuted, height: 1.4)),
+                                const Spacer(),
+                                const SizedBox(height: 10),
+                                Text('Fokus: ${g.focus}', style: appText(12, weight: FontWeight.w600, color: AppColors.textMuted)),
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
         ],
       ),
     );
@@ -547,14 +356,8 @@ class CurationTile extends StatelessWidget {
               Container(
                 width: 56,
                 height: 56,
-                decoration: BoxDecoration(
-                  color: AppColors.tint,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: const Icon(
-                  Icons.inventory_2_outlined,
-                  color: AppColors.textMuted,
-                ),
+                decoration: BoxDecoration(color: AppColors.tint, borderRadius: BorderRadius.circular(16)),
+                child: const Icon(Icons.inventory_2_outlined, color: AppColors.textMuted),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -564,35 +367,14 @@ class CurationTile extends StatelessWidget {
                     Text.rich(
                       TextSpan(
                         children: [
-                          TextSpan(
-                            text: 'KURASI LOKAL',
-                            style: appText(
-                              10,
-                              weight: FontWeight.w800,
-                              color: AppColors.accentText,
-                              spacing: 0.5,
-                            ),
-                          ),
-                          TextSpan(
-                            text: '  •  Segera hadir',
-                            style: appText(10, weight: FontWeight.w700),
-                          ),
+                          TextSpan(text: 'KURASI LOKAL', style: appText(10, weight: FontWeight.w800, color: AppColors.accentText, spacing: 0.5)),
+                          TextSpan(text: '  •  Segera hadir', style: appText(10, weight: FontWeight.w700)),
                         ],
                       ),
                     ),
                     const SizedBox(height: 2),
-                    Text(
-                      'Skincare Lokal Terkurasi',
-                      style: appText(16, weight: FontWeight.w800),
-                    ),
-                    Text(
-                      'Bahan aktif disesuaikan otomatis pasca scan.',
-                      style: appText(
-                        12,
-                        color: AppColors.textMuted,
-                        height: 1.35,
-                      ),
-                    ),
+                    Text('Skincare Lokal Terkurasi', style: appText(16, weight: FontWeight.w800)),
+                    Text('Bahan aktif disesuaikan otomatis pasca scan.', style: appText(12, color: AppColors.textMuted, height: 1.35)),
                   ],
                 ),
               ),
@@ -612,10 +394,7 @@ class EducationNote extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.tint,
-        borderRadius: BorderRadius.circular(18),
-      ),
+      decoration: BoxDecoration(color: AppColors.tint, borderRadius: BorderRadius.circular(18)),
       child: Row(
         children: [
           const Icon(Icons.medical_services_outlined, size: 20),

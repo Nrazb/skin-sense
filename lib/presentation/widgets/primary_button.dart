@@ -37,15 +37,9 @@ class PrimaryButton extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (leading != null) ...[
-              Icon(leading, size: 20),
-              const SizedBox(width: 10),
-            ],
+            if (leading != null) ...[Icon(leading, size: 20), const SizedBox(width: 10)],
             Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
-            if (forward) ...[
-              const SizedBox(width: 8),
-              const Icon(Icons.arrow_forward_rounded, size: 20),
-            ],
+            if (forward) ...[const SizedBox(width: 8), const Icon(Icons.arrow_forward_rounded, size: 20)],
           ],
         ),
       ),

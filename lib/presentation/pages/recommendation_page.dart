@@ -1,4 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:skin_sense/presentation/cubit/auth_cubit.dart';
+import 'package:skin_sense/presentation/cubit/history_cubit.dart';
+import 'package:skin_sense/presentation/cubit/navigation_cubit.dart';
+import 'package:skin_sense/presentation/pages/auth_page.dart';
+import 'package:skin_sense/presentation/widgets/segmented_tabs.dart';
 import 'package:skin_sense/domain/entities/skin_analysis.dart';
 import 'package:skin_sense/presentation/theme/app_colors.dart';
 import 'package:skin_sense/presentation/theme/app_theme.dart';
@@ -26,7 +32,23 @@ class RecommendationPage extends StatefulWidget {
 class _RecommendationPageState extends State<RecommendationPage> {
   bool _careTab = true;
 
-  void _save() => showComingSoon(context, 'Penyimpanan riwayat');
+  bool _saving = false;
+
+  /// Menyimpan riwayat hanya untuk akun: tamu diarahkan masuk dulu.
+  Future<void> _save() async {
+    if (!context.read<AuthCubit>().state.loggedIn) {
+      final signedIn = await Navigator.of(context).push<bool>(AuthPage.route());
+      if (signedIn != true || !mounted) return;
+    }
+    setState(() => _saving = true);
+    await context.read<HistoryCubit>().save(widget.analysis);
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final nav = context.read<NavigationCubit>();
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    nav.select(AppTab.history);
+    messenger.showSnackBar(const SnackBar(content: Text('Hasil disimpan ke Riwayat.')));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -51,20 +73,9 @@ class _RecommendationPageState extends State<RecommendationPage> {
                               children: [
                                 Text(
                                   'HASIL ANALISIS DERMATOLOGI',
-                                  style: appText(
-                                    11,
-                                    weight: FontWeight.w800,
-                                    color: AppColors.accentText,
-                                    spacing: 0.5,
-                                  ),
+                                  style: appText(11, weight: FontWeight.w800, color: AppColors.accentText, spacing: 0.5),
                                 ),
-                                Text(
-                                  'Rekomendasi untukmu',
-                                  style: appText(
-                                    14,
-                                    color: AppColors.textMuted,
-                                  ),
-                                ),
+                                Text('Rekomendasi untukmu', style: appText(14, color: AppColors.textMuted)),
                               ],
                             ),
                           ),
@@ -72,8 +83,7 @@ class _RecommendationPageState extends State<RecommendationPage> {
                             icon: Icons.share_outlined,
                             label: 'Bagikan hasil',
                             size: 44,
-                            onPressed: () =>
-                                showComingSoon(context, 'Bagikan hasil'),
+                            onPressed: () => showComingSoon(context, 'Bagikan hasil'),
                           ),
                         ],
                       ),
@@ -82,31 +92,30 @@ class _RecommendationPageState extends State<RecommendationPage> {
                       const SizedBox(height: 14),
                       _NeedProfileCard(analysis: a),
                       const SizedBox(height: 14),
-                      _Tabs(
-                        careSelected: _careTab,
-                        onChanged: (v) => setState(() => _careTab = v),
+                      SegmentedTabs(
+                        labels: const ['Perawatan', 'Produk'],
+                        icons: const [Icons.spa_outlined, Icons.shopping_bag_outlined],
+                        index: _careTab ? 0 : 1,
+                        onChanged: (i) => setState(() => _careTab = i == 0),
                       ),
                       const SizedBox(height: 14),
-                      if (_careTab)
-                        ..._careContent(a)
-                      else
-                        const _ProductsComingSoon(),
+                      if (_careTab) ..._careContent(a) else const _ProductsComingSoon(),
                     ],
                   ),
                 ),
               ),
               Container(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  border: Border(top: BorderSide(color: AppColors.line)),
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    border: Border(top: BorderSide(color: AppColors.line)),
+                  ),
+                  child: PrimaryButton(
+                    label: 'Simpan ke Riwayat',
+                    leading: Icons.bookmark_border_rounded,
+                    onPressed: _saving ? null : _save,
+                  ),
                 ),
-                child: PrimaryButton(
-                  label: 'Simpan ke Riwayat',
-                  leading: Icons.bookmark_border_rounded,
-                  onPressed: _save,
-                ),
-              ),
             ],
           ),
         ),
@@ -115,27 +124,24 @@ class _RecommendationPageState extends State<RecommendationPage> {
   }
 
   List<Widget> _careContent(SkinAnalysis a) => [
-    _RoutineCard(
-      icon: Icons.wb_sunny_outlined,
-      title: 'Rutinitas Pagi',
-      subtitle: '${a.morningRoutine.length} Tahapan esensial',
-      badge: 'Harian',
-      steps: a.morningRoutine,
-    ),
-    const SizedBox(height: 14),
-    _RoutineCard(
-      icon: Icons.nightlight_outlined,
-      title: 'Rutinitas Malam',
-      subtitle: '${a.nightRoutine.length} Tahapan pemulihan',
-      badge: 'Malam Hari',
-      steps: a.nightRoutine,
-    ),
-    const SizedBox(height: 14),
-    _IngredientsCard(
-      recommended: a.recommendedIngredients,
-      avoided: a.avoidedIngredients,
-    ),
-  ];
+        _RoutineCard(
+          icon: Icons.wb_sunny_outlined,
+          title: 'Rutinitas Pagi',
+          subtitle: '${a.morningRoutine.length} Tahapan esensial',
+          badge: 'Harian',
+          steps: a.morningRoutine,
+        ),
+        const SizedBox(height: 14),
+        _RoutineCard(
+          icon: Icons.nightlight_outlined,
+          title: 'Rutinitas Malam',
+          subtitle: '${a.nightRoutine.length} Tahapan pemulihan',
+          badge: 'Malam Hari',
+          steps: a.nightRoutine,
+        ),
+        const SizedBox(height: 14),
+        _IngredientsCard(recommended: a.recommendedIngredients, avoided: a.avoidedIngredients),
+      ];
 }
 
 class _StatusCard extends StatelessWidget {
@@ -161,15 +167,8 @@ class _StatusCard extends StatelessWidget {
           Container(
             width: 40,
             height: 40,
-            decoration: BoxDecoration(
-              color: Colors.white.withAlpha(30),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: const Icon(
-              Icons.shield_outlined,
-              color: Colors.white,
-              size: 20,
-            ),
+            decoration: BoxDecoration(color: Colors.white.withAlpha(30), borderRadius: BorderRadius.circular(14)),
+            child: const Icon(Icons.shield_outlined, color: Colors.white, size: 20),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -178,51 +177,25 @@ class _StatusCard extends StatelessWidget {
               children: [
                 Text(
                   'STATUS KULIT',
-                  style: appText(
-                    11,
-                    weight: FontWeight.w700,
-                    color: Colors.white.withAlpha(215),
-                    spacing: 0.6,
-                  ),
+                  style: appText(11, weight: FontWeight.w700, color: Colors.white.withAlpha(215), spacing: 0.6),
                 ),
                 const SizedBox(height: 6),
                 Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(
-                        text: analysis.dominantType.displayName,
-                        style: appText(
-                          15,
-                          weight: FontWeight.w800,
-                          color: Colors.white,
+                  TextSpan(children: [
+                    TextSpan(text: analysis.dominantType.displayName, style: appText(15, weight: FontWeight.w800, color: Colors.white)),
+                    const WidgetSpan(
+                      alignment: PlaceholderAlignment.middle,
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 8),
+                        child: SizedBox(
+                          width: 6,
+                          height: 6,
+                          child: DecoratedBox(decoration: BoxDecoration(color: AppColors.accentBright, shape: BoxShape.circle)),
                         ),
                       ),
-                      const WidgetSpan(
-                        alignment: PlaceholderAlignment.middle,
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 8),
-                          child: SizedBox(
-                            width: 6,
-                            height: 6,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: AppColors.accentBright,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      TextSpan(
-                        text: analysis.priorityNote,
-                        style: appText(
-                          14,
-                          weight: FontWeight.w600,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                    TextSpan(text: analysis.priorityNote, style: appText(14, weight: FontWeight.w600, color: Colors.white)),
+                  ]),
                 ),
               ],
             ),
@@ -250,16 +223,8 @@ class _NeedProfileCard extends StatelessWidget {
             children: [
               const Icon(Icons.tune_rounded, size: 20),
               const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Profil Kebutuhan',
-                  style: appText(15, weight: FontWeight.w700),
-                ),
-              ),
-              InfoChip(
-                label: 'Keyakinan ${(analysis.confidence * 100).round()}%',
-                size: 11,
-              ),
+              Expanded(child: Text('Profil Kebutuhan', style: appText(15, weight: FontWeight.w700))),
+              InfoChip(label: 'Keyakinan ${(analysis.confidence * 100).round()}%', size: 11),
             ],
           ),
           const SizedBox(height: 16),
@@ -298,91 +263,6 @@ class _NeedRow extends StatelessWidget {
   }
 }
 
-class _Tabs extends StatelessWidget {
-  const _Tabs({required this.careSelected, required this.onChanged});
-
-  final bool careSelected;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(5),
-      decoration: BoxDecoration(
-        color: Colors.white.withAlpha(235),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.line),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _TabButton(
-              label: 'Perawatan',
-              icon: Icons.spa_outlined,
-              selected: careSelected,
-              onTap: () => onChanged(true),
-            ),
-          ),
-          Expanded(
-            child: _TabButton(
-              label: 'Produk',
-              icon: Icons.shopping_bag_outlined,
-              selected: !careSelected,
-              onTap: () => onChanged(false),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _TabButton extends StatelessWidget {
-  const _TabButton({
-    required this.label,
-    required this.icon,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final IconData icon;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = selected ? Colors.white : AppColors.navy;
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: label,
-      excludeSemantics: true,
-      child: Material(
-        color: selected ? AppColors.navy : Colors.transparent,
-        borderRadius: BorderRadius.circular(20),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(20),
-          child: SizedBox(
-            height: 48,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(icon, size: 18, color: color),
-                const SizedBox(width: 8),
-                Text(
-                  label,
-                  style: appText(14, weight: FontWeight.w700, color: color),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 class _RoutineCard extends StatelessWidget {
   const _RoutineCard({
@@ -412,10 +292,7 @@ class _RoutineCard extends StatelessWidget {
               Container(
                 width: 40,
                 height: 40,
-                decoration: const BoxDecoration(
-                  color: AppColors.tint,
-                  shape: BoxShape.circle,
-                ),
+                decoration: const BoxDecoration(color: AppColors.tint, shape: BoxShape.circle),
                 child: Icon(icon, size: 20),
               ),
               const SizedBox(width: 12),
@@ -424,10 +301,7 @@ class _RoutineCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(title, style: appText(15, weight: FontWeight.w700)),
-                    Text(
-                      subtitle,
-                      style: appText(12, color: AppColors.textMuted),
-                    ),
+                    Text(subtitle, style: appText(12, color: AppColors.textMuted)),
                   ],
                 ),
               ),
@@ -436,11 +310,7 @@ class _RoutineCard extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           for (var i = 0; i < steps.length; i++)
-            _StepTile(
-              index: i + 1,
-              step: steps[i],
-              isLast: i == steps.length - 1,
-            ),
+            _StepTile(index: i + 1, step: steps[i], isLast: i == steps.length - 1),
         ],
       ),
     );
@@ -448,11 +318,7 @@ class _RoutineCard extends StatelessWidget {
 }
 
 class _StepTile extends StatelessWidget {
-  const _StepTile({
-    required this.index,
-    required this.step,
-    required this.isLast,
-  });
+  const _StepTile({required this.index, required this.step, required this.isLast});
 
   final int index;
   final RoutineStep step;
@@ -470,23 +336,10 @@ class _StepTile extends StatelessWidget {
                 width: 28,
                 height: 28,
                 alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  color: AppColors.navy,
-                  shape: BoxShape.circle,
-                ),
-                child: Text(
-                  '$index',
-                  style: appText(
-                    12,
-                    weight: FontWeight.w800,
-                    color: Colors.white,
-                  ),
-                ),
+                decoration: const BoxDecoration(color: AppColors.navy, shape: BoxShape.circle),
+                child: Text('$index', style: appText(12, weight: FontWeight.w800, color: Colors.white)),
               ),
-              if (!isLast)
-                Expanded(
-                  child: Container(width: 2, color: AppColors.tintStrong),
-                ),
+              if (!isLast) Expanded(child: Container(width: 2, color: AppColors.tintStrong)),
             ],
           ),
           const SizedBox(width: 12),
@@ -507,10 +360,7 @@ class _StepTile extends StatelessWidget {
                     ),
                   ],
                   const SizedBox(height: 4),
-                  Text(
-                    step.description,
-                    style: appText(13, color: AppColors.textMuted, height: 1.4),
-                  ),
+                  Text(step.description, style: appText(13, color: AppColors.textMuted, height: 1.4)),
                 ],
               ),
             ),
@@ -537,16 +387,9 @@ class _IngredientsCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(
-                Icons.thumb_up_alt_outlined,
-                size: 20,
-                color: AppColors.accentText,
-              ),
+              const Icon(Icons.thumb_up_alt_outlined, size: 20, color: AppColors.accentText),
               const SizedBox(width: 8),
-              Text(
-                'Bahan aktif yang cocok',
-                style: appText(15, weight: FontWeight.w700),
-              ),
+              Text('Bahan aktif yang cocok', style: appText(15, weight: FontWeight.w700)),
             ],
           ),
           const SizedBox(height: 12),
@@ -555,26 +398,15 @@ class _IngredientsCard extends StatelessWidget {
             runSpacing: 8,
             children: [
               for (final name in recommended)
-                InfoChip(
-                  label: name,
-                  icon: Icons.check_circle_outline_rounded,
-                  size: 13,
-                ),
+                InfoChip(label: name, icon: Icons.check_circle_outline_rounded, size: 13),
             ],
           ),
           const SizedBox(height: 20),
           Row(
             children: [
-              const Icon(
-                Icons.block_rounded,
-                size: 20,
-                color: AppColors.accentText,
-              ),
+              const Icon(Icons.block_rounded, size: 20, color: AppColors.accentText),
               const SizedBox(width: 8),
-              Text(
-                'Bahan yang dihindari',
-                style: appText(15, weight: FontWeight.w700),
-              ),
+              Text('Bahan yang dihindari', style: appText(15, weight: FontWeight.w700)),
             ],
           ),
           const SizedBox(height: 12),
@@ -607,8 +439,7 @@ class _ProductsComingSoon extends StatelessWidget {
       radius: 24,
       child: ComingSoonView(
         title: 'Rekomendasi produk',
-        message:
-            'Peringkat produk sesuai anggaran sedang disiapkan. Sementara itu, gunakan daftar bahan aktif di tab Perawatan sebagai acuan.',
+        message: 'Peringkat produk sesuai anggaran sedang disiapkan. Sementara itu, gunakan daftar bahan aktif di tab Perawatan sebagai acuan.',
       ),
     );
   }

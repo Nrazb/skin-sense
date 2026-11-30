@@ -15,20 +15,7 @@ class BrandHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 12, 12, 12),
       child: Row(
         children: [
-          // [LOGO] placeholder sampai aset logo resmi tersedia.
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: AppColors.navy,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: const Icon(
-              Icons.spa_outlined,
-              color: Colors.white,
-              size: 22,
-            ),
-          ),
+          Image.asset('assets/logo/logo_mark.png', width: 44, height: 44, semanticLabel: 'SkinSense ID'),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -36,19 +23,9 @@ class BrandHeader extends StatelessWidget {
               children: [
                 Text(
                   'SKINSENSE ID',
-                  style: appText(
-                    11,
-                    weight: FontWeight.w700,
-                    color: AppColors.textMuted,
-                    spacing: 0.6,
-                  ),
+                  style: appText(11, weight: FontWeight.w700, color: AppColors.textMuted, spacing: 0.6),
                 ),
-                Text(
-                  title,
-                  style: appText(18, weight: FontWeight.w800),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                Text(title, style: appText(18, weight: FontWeight.w800), maxLines: 1, overflow: TextOverflow.ellipsis),
               ],
             ),
           ),
@@ -83,9 +60,7 @@ class ResultTopBar extends StatelessWidget {
             onPressed: () => Navigator.of(context).maybePop(),
           ),
           const SizedBox(width: 12),
-          Expanded(
-            child: Text(title, style: appText(18, weight: FontWeight.w800)),
-          ),
+          Expanded(child: Text(title, style: appText(18, weight: FontWeight.w800))),
           const ProfileAvatarButton(),
         ],
       ),

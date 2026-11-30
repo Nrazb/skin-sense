@@ -1,7 +1,8 @@
 enum SkinType {
   oily('Kulit Berminyak', 'Berminyak'),
   normal('Kulit Normal', 'Normal'),
-  dry('Kulit Kering', 'Kering');
+  dry('Kulit Kering', 'Kering'),
+  combination('Kulit Kombinasi', 'Kombinasi');
 
   const SkinType(this.displayName, this.className);
 
@@ -19,15 +20,34 @@ class SkinNeedProfile {
 }
 
 class RoutineStep {
-  const RoutineStep({required this.title, required this.description, this.frequency});
+  const RoutineStep({required this.title, required this.description, this.frequency, this.tag});
 
   final String title;
   final String description;
   final String? frequency;
+
+  /// Keterangan singkat di daftar riwayat, mis. "Tiap Malam".
+  final String? tag;
+}
+
+class ProductRecommendation {
+  const ProductRecommendation({
+    required this.name,
+    required this.priceRupiah,
+    required this.matchPercent,
+    this.isSaved = false,
+  });
+
+  final String name;
+  final int priceRupiah;
+  final int matchPercent;
+  final bool isSaved;
 }
 
 class SkinAnalysis {
   const SkinAnalysis({
+    required this.id,
+    required this.capturedAt,
     required this.scanWidthPx,
     required this.dominantType,
     required this.probabilities,
@@ -39,8 +59,11 @@ class SkinAnalysis {
     required this.nightRoutine,
     required this.recommendedIngredients,
     required this.avoidedIngredients,
+    required this.products,
   });
 
+  final String id;
+  final DateTime capturedAt;
   final int scanWidthPx;
   final SkinType dominantType;
 
@@ -54,6 +77,7 @@ class SkinAnalysis {
   final List<RoutineStep> nightRoutine;
   final List<String> recommendedIngredients;
   final List<String> avoidedIngredients;
+  final List<ProductRecommendation> products;
 
   double get confidence => probabilities[dominantType] ?? 0;
 

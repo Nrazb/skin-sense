@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:skin_sense/presentation/theme/app_colors.dart';
-import 'package:skin_sense/presentation/widgets/coming_soon.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:skin_sense/presentation/app_routes.dart';
+import 'package:skin_sense/presentation/cubit/navigation_cubit.dart';
 
 class CircleIconButton extends StatelessWidget {
   const CircleIconButton({
@@ -45,7 +47,15 @@ class ProfileAvatarButton extends StatelessWidget {
       label: 'Profil',
       dark: true,
       size: 44,
-      onPressed: () => showComingSoon(context, 'Halaman profil'),
+      onPressed: () {
+        context.read<NavigationCubit>().select(AppTab.profile);
+        final nav = Navigator.of(context);
+        if (nav.canPop()) {
+          nav.popUntil((route) => route.isFirst);
+        } else if (ModalRoute.of(context)?.settings.name == AppRoutes.onboarding) {
+          nav.pushReplacementNamed(AppRoutes.shell);
+        }
+      },
     );
   }
 }

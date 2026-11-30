@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:skin_sense/presentation/cubit/navigation_cubit.dart';
+import 'package:skin_sense/presentation/pages/history_page.dart';
 import 'package:skin_sense/presentation/pages/home_page.dart';
+import 'package:skin_sense/presentation/pages/profile_page.dart';
 import 'package:skin_sense/presentation/pages/scan_page.dart';
 import 'package:skin_sense/presentation/theme/app_colors.dart';
 import 'package:skin_sense/presentation/theme/app_theme.dart';
-import 'package:skin_sense/presentation/widgets/coming_soon.dart';
 import 'package:skin_sense/presentation/widgets/sky_background.dart';
 
 class MainShellPage extends StatelessWidget {
@@ -26,16 +27,8 @@ class MainShellPage extends StatelessWidget {
                     children: const [
                       HomePage(),
                       ScanPage(),
-                      ComingSoonView(
-                        title: 'Riwayat',
-                        message:
-                            'Daftar hasil scan yang tersimpan sedang disiapkan.',
-                      ),
-                      ComingSoonView(
-                        title: 'Profil',
-                        message:
-                            'Pengaturan akun dan preferensi kulit sedang disiapkan.',
-                      ),
+                      HistoryPage(),
+                      ProfilePage(),
                     ],
                   ),
                 ),
@@ -58,11 +51,7 @@ class MainShellPage extends StatelessWidget {
 }
 
 class FloatingNavBar extends StatelessWidget {
-  const FloatingNavBar({
-    super.key,
-    required this.index,
-    required this.onSelected,
-  });
+  const FloatingNavBar({super.key, required this.index, required this.onSelected});
 
   final int index;
   final ValueChanged<int> onSelected;
@@ -83,11 +72,7 @@ class FloatingNavBar extends StatelessWidget {
         color: AppColors.navy,
         borderRadius: BorderRadius.circular(32),
         boxShadow: [
-          BoxShadow(
-            color: AppColors.navy.withAlpha(60),
-            blurRadius: 24,
-            offset: const Offset(0, 10),
-          ),
+          BoxShadow(color: AppColors.navy.withAlpha(60), blurRadius: 24, offset: const Offset(0, 10)),
         ],
       ),
       child: Row(
@@ -137,14 +122,9 @@ class _NavItem extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 4,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                 decoration: BoxDecoration(
-                  color: selected
-                      ? Colors.white.withAlpha(46)
-                      : Colors.transparent,
+                  color: selected ? Colors.white.withAlpha(46) : Colors.transparent,
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Icon(icon, size: 22, color: Colors.white),

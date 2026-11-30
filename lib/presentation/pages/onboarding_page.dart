@@ -95,27 +95,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
         body: SafeArea(
           child: Column(
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-                child: Row(
-                  children: [
-                    CircleIconButton(
-                      icon: Icons.chevron_left_rounded,
-                      label: 'Langkah sebelumnya',
-                      onPressed: index == 0 ? null : () => _goTo(index - 1),
-                    ),
-                    Expanded(
-                      child: Text(
-                        'Skin Scan Intro',
-                        textAlign: TextAlign.center,
-                        style: appText(17, weight: FontWeight.w800),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    const ProfileAvatarButton(),
-                  ],
-                ),
-              ),
+              Padding(padding: const EdgeInsets.fromLTRB(20, 12, 20, 12)),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -232,7 +212,7 @@ class FaceScanIllustration extends StatelessWidget {
           gradient: const LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFFF1F6FD), Color(0xFFE3EDFA)],
+            colors: [AppColors.tint, AppColors.skyTop],
           ),
         ),
         child: AspectRatio(
@@ -317,7 +297,7 @@ class _FacePainter extends CustomPainter {
       width: w * 0.34,
       height: h * 0.56,
     );
-    canvas.drawOval(face, Paint()..color = const Color(0xFFE8EFFA));
+    canvas.drawOval(face, Paint()..color = AppColors.tint);
     final line = Paint()
       ..color = AppColors.navy
       ..style = PaintingStyle.stroke
@@ -367,7 +347,7 @@ class _FacePainter extends CustomPainter {
 
     final scanY = cy - h * 0.02;
     final shader = const LinearGradient(
-      colors: [Color(0x00FF6B81), AppColors.accentBright, Color(0x00FF6B81)],
+      colors: [Color(0x00FD6E88), AppColors.accent, Color(0x00FD6E88)],
     ).createShader(Rect.fromLTWH(0, scanY, w, 1));
     canvas.drawLine(
       Offset(w * 0.06, scanY),
@@ -392,7 +372,7 @@ class RoutinePreview extends StatelessWidget {
       children: [
         const _SessionTile(
           icon: Icons.wb_sunny_outlined,
-          tint: Color(0xFFD5EAF5),
+          tint: AppColors.skyTop,
           label: 'TAHAP PAGI',
           steps: 'Cleanser, Serum, Sunscreen',
         ),
@@ -436,7 +416,7 @@ class RoutinePreview extends StatelessWidget {
         ),
         const _SessionTile(
           icon: Icons.nightlight_outlined,
-          tint: Color(0xFFDCE3FA),
+          tint: AppColors.tintStrong,
           label: 'TAHAP MALAM',
           steps: 'Double Cleanse, Moisturizer',
         ),
@@ -546,7 +526,7 @@ class _PhotoTile extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
-          colors: [Color(0xFF3B5F8F), AppColors.navy],
+          colors: [AppColors.navyLift, AppColors.navy],
         ),
       ),
       child: Stack(

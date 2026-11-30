@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-/// Inti: navy + biru langit. Aksen tunggal: koral, dalam tiga takaran.
+/// Palet wajib: Seal Blue DBF2FC, Navy Blue 072D59, Creamson Pink FD6E88.
+/// Warna lain hanyalah campuran ketiganya dengan putih.
 abstract final class AppColors {
   static const navy = Color(0xFF072D59);
   static const skyTop = Color(0xFFDBF2FC); // Seal Blue

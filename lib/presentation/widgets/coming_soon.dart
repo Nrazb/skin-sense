@@ -27,11 +27,7 @@ class ComingSoonView extends StatelessWidget {
           children: [
             const InfoChip(label: 'Segera hadir', icon: Icons.schedule_rounded),
             const SizedBox(height: 16),
-            Text(
-              title,
-              style: appText(22, weight: FontWeight.w800),
-              textAlign: TextAlign.center,
-            ),
+            Text(title, style: appText(22, weight: FontWeight.w800), textAlign: TextAlign.center),
             const SizedBox(height: 8),
             Text(
               message,

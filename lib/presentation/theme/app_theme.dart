@@ -9,13 +9,14 @@ TextStyle appText(
   Color color = AppColors.navy,
   double? height,
   double? spacing,
-}) => GoogleFonts.plusJakartaSans(
-  fontSize: size,
-  fontWeight: weight,
-  color: color,
-  height: height,
-  letterSpacing: spacing,
-);
+}) =>
+    GoogleFonts.plusJakartaSans(
+      fontSize: size,
+      fontWeight: weight,
+      color: color,
+      height: height,
+      letterSpacing: spacing,
+    );
 
 /// Ruang kosong di bawah halaman agar konten tidak tertutup navigasi melayang.
 const double kNavClearance = 104;
@@ -31,10 +32,8 @@ ThemeData buildAppTheme() {
     useMaterial3: true,
     colorScheme: scheme,
     scaffoldBackgroundColor: Colors.transparent,
-    textTheme: GoogleFonts.plusJakartaSansTextTheme().apply(
-      bodyColor: AppColors.navy,
-      displayColor: AppColors.navy,
-    ),
+    textTheme: GoogleFonts.plusJakartaSansTextTheme()
+        .apply(bodyColor: AppColors.navy, displayColor: AppColors.navy),
     iconTheme: const IconThemeData(color: AppColors.navy),
     focusColor: AppColors.navy.withAlpha(36),
     iconButtonTheme: IconButtonThemeData(
@@ -49,11 +48,7 @@ ThemeData buildAppTheme() {
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: AppColors.navy,
-      contentTextStyle: appText(
-        14,
-        weight: FontWeight.w600,
-        color: Colors.white,
-      ),
+      contentTextStyle: appText(14, weight: FontWeight.w600, color: Colors.white),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
   );

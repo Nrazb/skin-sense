@@ -10,15 +10,14 @@ import 'package:skin_sense/presentation/widgets/circle_icon_button.dart';
 import 'package:skin_sense/presentation/widgets/coming_soon.dart';
 import 'package:skin_sense/presentation/widgets/info_chip.dart';
 import 'package:skin_sense/presentation/widgets/primary_button.dart';
-import 'package:skin_sense/presentation/widgets/ratio_bar.dart';
+import 'package:skin_sense/presentation/widgets/probability_row.dart';
 import 'package:skin_sense/presentation/widgets/sky_background.dart';
 import 'package:skin_sense/presentation/widgets/soft_card.dart';
 
 class ClassificationPage extends StatelessWidget {
   const ClassificationPage({super.key});
 
-  static Route<void> route() =>
-      MaterialPageRoute(builder: (_) => const ClassificationPage());
+  static Route<void> route() => MaterialPageRoute(builder: (_) => const ClassificationPage());
 
   @override
   Widget build(BuildContext context) {
@@ -31,13 +30,11 @@ class ClassificationPage extends StatelessWidget {
               Expanded(
                 child: BlocBuilder<SkinCubit, SkinState>(
                   builder: (context, state) => switch (state) {
-                    SkinLoading() => const LoadingView(
-                      message: 'Menganalisis foto wajahmu',
-                    ),
+                    SkinLoading() => const LoadingView(message: 'Menganalisis foto wajahmu'),
                     SkinFailure(:final message) => ErrorView(
-                      message: message,
-                      onRetry: context.read<SkinCubit>().load,
-                    ),
+                        message: message,
+                        onRetry: context.read<SkinCubit>().load,
+                      ),
                     SkinLoaded(:final analysis) => _Result(analysis: analysis),
                   },
                 ),
@@ -67,12 +64,7 @@ class _Result extends StatelessWidget {
             children: [
               const Icon(Icons.verified_outlined, size: 20),
               const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'AI Dermatologi',
-                  style: appText(13, weight: FontWeight.w700),
-                ),
-              ),
+              Expanded(child: Text('AI Dermatologi', style: appText(13, weight: FontWeight.w700))),
               CircleIconButton(
                 icon: Icons.share_outlined,
                 label: 'Bagikan hasil',
@@ -93,18 +85,13 @@ class _Result extends StatelessWidget {
                   children: [
                     const Icon(Icons.bar_chart_rounded, size: 20),
                     const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Probabilitas Tiap Kelas',
-                        style: appText(16, weight: FontWeight.w800),
-                      ),
-                    ),
+                    Expanded(child: Text('Probabilitas Tiap Kelas', style: appText(16, weight: FontWeight.w800))),
                     const InfoChip(label: 'AI Output', size: 10),
                   ],
                 ),
                 const SizedBox(height: 16),
                 for (final entry in analysis.ranked) ...[
-                  _ProbabilityRow(
+                  ProbabilityRow(
                     type: entry.key,
                     value: entry.value,
                     dominant: entry.key == analysis.dominantType,
@@ -126,20 +113,11 @@ class _Result extends StatelessWidget {
                     Container(
                       width: 36,
                       height: 36,
-                      decoration: BoxDecoration(
-                        color: AppColors.tint,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Icon(
-                        Icons.psychology_alt_outlined,
-                        size: 20,
-                      ),
+                      decoration: BoxDecoration(color: AppColors.tint, borderRadius: BorderRadius.circular(12)),
+                      child: const Icon(Icons.psychology_alt_outlined, size: 20),
                     ),
                     const SizedBox(width: 10),
-                    Text(
-                      'Apa Artinya?',
-                      style: appText(16, weight: FontWeight.w800),
-                    ),
+                    Text('Apa Artinya?', style: appText(16, weight: FontWeight.w800)),
                   ],
                 ),
                 const SizedBox(height: 14),
@@ -147,10 +125,7 @@ class _Result extends StatelessWidget {
                 const SizedBox(height: 14),
                 Container(
                   padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: AppColors.tint,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
+                  decoration: BoxDecoration(color: AppColors.tint, borderRadius: BorderRadius.circular(16)),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -158,22 +133,10 @@ class _Result extends StatelessWidget {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text.rich(
-                          TextSpan(
-                            children: [
-                              TextSpan(
-                                text: 'Catatan khusus: ',
-                                style: appText(12, weight: FontWeight.w800),
-                              ),
-                              TextSpan(
-                                text: analysis.specialNote,
-                                style: appText(
-                                  12,
-                                  color: AppColors.textMuted,
-                                  height: 1.5,
-                                ),
-                              ),
-                            ],
-                          ),
+                          TextSpan(children: [
+                            TextSpan(text: 'Catatan khusus: ', style: appText(12, weight: FontWeight.w800)),
+                            TextSpan(text: analysis.specialNote, style: appText(12, color: AppColors.textMuted, height: 1.5)),
+                          ]),
                         ),
                       ),
                     ],
@@ -185,11 +148,7 @@ class _Result extends StatelessWidget {
           const SizedBox(height: 16),
           Row(
             children: [
-              const Icon(
-                Icons.health_and_safety_outlined,
-                size: 18,
-                color: AppColors.textMuted,
-              ),
+              const Icon(Icons.health_and_safety_outlined, size: 18, color: AppColors.textMuted),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -203,9 +162,9 @@ class _Result extends StatelessWidget {
           PrimaryButton(
             label: 'Lanjut ke Profil Kulit',
             forward: true,
-            onPressed: () => Navigator.of(
-              context,
-            ).push(RecommendationPage.route(analysis: analysis)),
+            onPressed: () => Navigator.of(context).push(
+              RecommendationPage.route(analysis: analysis),
+            ),
           ),
         ],
       ),
@@ -245,11 +204,7 @@ class _HeroResult extends StatelessWidget {
                       height: 84,
                       child: const ColoredBox(
                         color: AppColors.navyLift,
-                        child: Icon(
-                          Icons.face_outlined,
-                          color: Colors.white,
-                          size: 36,
-                        ),
+                        child: Icon(Icons.face_outlined, color: Colors.white, size: 36),
                       ),
                     ),
                   ),
@@ -264,11 +219,7 @@ class _HeroResult extends StatelessWidget {
                         shape: BoxShape.circle,
                         border: Border.all(color: Colors.white, width: 2),
                       ),
-                      child: const Icon(
-                        Icons.check_rounded,
-                        size: 14,
-                        color: Colors.white,
-                      ),
+                      child: const Icon(Icons.check_rounded, size: 14, color: Colors.white),
                     ),
                   ),
                 ],
@@ -280,22 +231,12 @@ class _HeroResult extends StatelessWidget {
                   children: [
                     Text(
                       'TIPE KULIT TERDETEKSI',
-                      style: appText(
-                        11,
-                        weight: FontWeight.w700,
-                        color: Colors.white.withAlpha(210),
-                        spacing: 0.6,
-                      ),
+                      style: appText(11, weight: FontWeight.w700, color: Colors.white.withAlpha(210), spacing: 0.6),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       analysis.dominantType.displayName,
-                      style: appText(
-                        26,
-                        weight: FontWeight.w800,
-                        color: Colors.white,
-                        height: 1.1,
-                      ),
+                      style: appText(26, weight: FontWeight.w800, color: Colors.white, height: 1.1),
                     ),
                     const SizedBox(height: 8),
                     InfoChip(
@@ -312,20 +253,12 @@ class _HeroResult extends StatelessWidget {
           const SizedBox(height: 16),
           Row(
             children: [
-              Icon(
-                Icons.calendar_today_outlined,
-                size: 14,
-                color: Colors.white.withAlpha(220),
-              ),
+              Icon(Icons.calendar_today_outlined, size: 14, color: Colors.white.withAlpha(220)),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   'Foto wajah dipindai',
-                  style: appText(
-                    12,
-                    weight: FontWeight.w600,
-                    color: Colors.white.withAlpha(220),
-                  ),
+                  style: appText(12, weight: FontWeight.w600, color: Colors.white.withAlpha(220)),
                 ),
               ),
               InfoChip(
@@ -342,60 +275,6 @@ class _HeroResult extends StatelessWidget {
   }
 }
 
-class _ProbabilityRow extends StatelessWidget {
-  const _ProbabilityRow({
-    required this.type,
-    required this.value,
-    required this.dominant,
-  });
-
-  final SkinType type;
-  final double value;
-  final bool dominant;
-
-  @override
-  Widget build(BuildContext context) {
-    final percent = (value * 100).round();
-    return Column(
-      children: [
-        Row(
-          children: [
-            Text(
-              type.className,
-              style: appText(
-                dominant ? 16 : 14,
-                weight: dominant ? FontWeight.w800 : FontWeight.w500,
-              ),
-            ),
-            if (dominant) ...[
-              const SizedBox(width: 8),
-              const InfoChip(
-                label: 'Dominan',
-                background: AppColors.accentTint,
-                foreground: AppColors.accentText,
-                size: 10,
-              ),
-            ],
-            const Spacer(),
-            Text(
-              '$percent%',
-              style: appText(
-                dominant ? 17 : 14,
-                weight: dominant ? FontWeight.w800 : FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        RatioBar(
-          value: value,
-          label: 'Peluang ${type.className}',
-          color: dominant ? AppColors.accentBright : const Color(0xFFF3A3B1),
-        ),
-      ],
-    );
-  }
-}
 
 class LoadingView extends StatelessWidget {
   const LoadingView({super.key, required this.message});
@@ -410,14 +289,7 @@ class LoadingView extends StatelessWidget {
         children: [
           const CircularProgressIndicator(color: AppColors.navy),
           const SizedBox(height: 16),
-          Text(
-            message,
-            style: appText(
-              14,
-              weight: FontWeight.w600,
-              color: AppColors.textMuted,
-            ),
-          ),
+          Text(message, style: appText(14, weight: FontWeight.w600, color: AppColors.textMuted)),
         ],
       ),
     );
@@ -450,18 +322,11 @@ class _MessageView extends StatelessWidget {
             Container(
               width: 64,
               height: 64,
-              decoration: const BoxDecoration(
-                color: AppColors.tint,
-                shape: BoxShape.circle,
-              ),
+              decoration: const BoxDecoration(color: AppColors.tint, shape: BoxShape.circle),
               child: Icon(icon, size: 30),
             ),
             const SizedBox(height: 16),
-            Text(
-              title,
-              style: appText(18, weight: FontWeight.w800),
-              textAlign: TextAlign.center,
-            ),
+            Text(title, style: appText(18, weight: FontWeight.w800), textAlign: TextAlign.center),
             const SizedBox(height: 8),
             Text(
               message,
@@ -495,10 +360,10 @@ class ErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _MessageView(
-    icon: Icons.error_outline_rounded,
-    title: 'Terjadi kendala',
-    message: message,
-    actionLabel: 'Coba lagi',
-    onAction: onRetry,
-  );
+        icon: Icons.error_outline_rounded,
+        title: 'Terjadi kendala',
+        message: message,
+        actionLabel: 'Coba lagi',
+        onAction: onRetry,
+      );
 }

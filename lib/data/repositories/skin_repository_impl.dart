@@ -9,4 +9,13 @@ class SkinRepositoryImpl implements SkinRepository {
 
   @override
   Future<SkinAnalysis> getLatestAnalysis() => _dataSource.getLatestAnalysis();
+
+  @override
+  Future<List<SkinAnalysis>> getHistory() async => _dataSource.getHistory();
+
+  @override
+  Future<void> saveToHistory(SkinAnalysis analysis) async => _dataSource.save(analysis);
+
+  @override
+  Future<void> deleteFromHistory(String id) async => _dataSource.delete(id);
 }

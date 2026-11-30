@@ -34,24 +34,15 @@ class ScanPage extends StatelessWidget {
                     CircleIconButton(
                       icon: Icons.arrow_back_rounded,
                       label: 'Kembali ke Beranda',
-                      onPressed: () =>
-                          context.read<NavigationCubit>().select(AppTab.home),
+                      onPressed: () => context.read<NavigationCubit>().select(AppTab.home),
                     ),
                     Expanded(
                       child: Column(
                         children: [
-                          Text(
-                            'Pindai Wajah',
-                            style: appText(18, weight: FontWeight.w800),
-                          ),
+                          Text('Pindai Wajah', style: appText(18, weight: FontWeight.w800)),
                           Text(
                             'ANALISIS DERMATOLOGI',
-                            style: appText(
-                              10,
-                              weight: FontWeight.w700,
-                              color: AppColors.textMuted,
-                              spacing: 0.6,
-                            ),
+                            style: appText(10, weight: FontWeight.w700, color: AppColors.textMuted, spacing: 0.6),
                           ),
                         ],
                       ),
@@ -59,8 +50,7 @@ class ScanPage extends StatelessWidget {
                     CircleIconButton(
                       icon: Icons.help_outline_rounded,
                       label: 'Bantuan',
-                      onPressed: () =>
-                          showComingSoon(context, 'Bantuan pemindaian'),
+                      onPressed: () => showComingSoon(context, 'Bantuan pemindaian'),
                     ),
                   ],
                 ),
@@ -77,53 +67,34 @@ class ScanPage extends StatelessWidget {
                         icon: Icons.photo_library_outlined,
                         label: 'Pilih foto dari galeri',
                         size: 56,
-                        onPressed: () =>
-                            showComingSoon(context, 'Pilih dari galeri'),
+                        onPressed: () => showComingSoon(context, 'Pilih dari galeri'),
                       ),
                     ),
-                    _ControlLabel(
-                      label: 'Pindai',
-                      child: _ShutterButton(onPressed: () => _scan(context)),
-                    ),
+                    _ControlLabel(label: 'Pindai', child: _ShutterButton(onPressed: () => _scan(context))),
                     _ControlLabel(
                       label: 'Putar',
                       child: CircleIconButton(
                         icon: Icons.flip_camera_android_outlined,
                         label: 'Putar kamera',
                         size: 56,
-                        onPressed: () =>
-                            showComingSoon(context, 'Putar kamera'),
+                        onPressed: () => showComingSoon(context, 'Putar kamera'),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 18),
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.tint,
-                    borderRadius: BorderRadius.circular(18),
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(color: AppColors.tint, borderRadius: BorderRadius.circular(18)),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(
-                        Icons.visibility_outlined,
-                        size: 18,
-                        color: AppColors.textMuted,
-                      ),
+                      const Icon(Icons.visibility_outlined, size: 18, color: AppColors.textMuted),
                       const SizedBox(width: 8),
                       Flexible(
                         child: Text(
                           'Pastikan seluruh wajah terlihat tanpa kacamata atau masker',
-                          style: appText(
-                            12,
-                            color: AppColors.textMuted,
-                            height: 1.35,
-                          ),
+                          style: appText(12, color: AppColors.textMuted, height: 1.35),
                         ),
                       ),
                     ],
@@ -156,36 +127,14 @@ class _Viewfinder extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0xFF3B5F8F), AppColors.navy],
+                  colors: [AppColors.navyLift, AppColors.navy],
                 ),
               ),
             ),
-            Center(
-              child: Icon(
-                Icons.face_rounded,
-                size: 180,
-                color: Colors.white.withAlpha(40),
-              ),
-            ),
+            Center(child: Icon(Icons.face_rounded, size: 180, color: Colors.white.withAlpha(40))),
             const CustomPaint(painter: _GuidePainter()),
-            Positioned(
-              top: 14,
-              left: 14,
-              right: 14,
-              child: _Pill(
-                icon: Icons.wb_sunny_outlined,
-                text: 'Posisikan wajah di bingkai, pastikan cahaya cukup',
-              ),
-            ),
-            Positioned(
-              bottom: 14,
-              left: 14,
-              right: 14,
-              child: _Pill(
-                icon: Icons.warning_amber_rounded,
-                text: 'Wajah tidak terdeteksi, coba hadap lurus ke kamera',
-              ),
-            ),
+            Positioned(top: 14, left: 14, right: 14, child: _Pill(icon: Icons.wb_sunny_outlined, text: 'Posisikan wajah di bingkai, pastikan cahaya cukup')),
+            Positioned(bottom: 14, left: 14, right: 14, child: _Pill(icon: Icons.warning_amber_rounded, text: 'Wajah tidak terdeteksi, coba hadap lurus ke kamera')),
           ],
         ),
       ),
@@ -203,22 +152,12 @@ class _Pill extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: Colors.white.withAlpha(225),
-        borderRadius: BorderRadius.circular(18),
-      ),
+      decoration: BoxDecoration(color: Colors.white.withAlpha(225), borderRadius: BorderRadius.circular(18)),
       child: Row(
         children: [
           Icon(icon, size: 16),
           const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              text,
-              style: appText(12, weight: FontWeight.w600),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
+          Expanded(child: Text(text, style: appText(12, weight: FontWeight.w600), maxLines: 2, overflow: TextOverflow.ellipsis)),
         ],
       ),
     );
@@ -237,14 +176,7 @@ class _ControlLabel extends StatelessWidget {
       children: [
         child,
         const SizedBox(height: 6),
-        Text(
-          label,
-          style: appText(
-            12,
-            weight: FontWeight.w700,
-            color: AppColors.textMuted,
-          ),
-        ),
+        Text(label, style: appText(12, weight: FontWeight.w700, color: AppColors.textMuted)),
       ],
     );
   }
@@ -296,11 +228,7 @@ class _GuidePainter extends CustomPainter {
     canvas.drawPath(cornerBracket(Offset(w - inset, 70), -1, 1), paint);
     canvas.drawPath(cornerBracket(Offset(inset, h - 70), 1, -1), paint);
     canvas.drawPath(cornerBracket(Offset(w - inset, h - 70), -1, -1), paint);
-    final oval = Rect.fromCenter(
-      center: Offset(w / 2, h * 0.5),
-      width: w * 0.62,
-      height: h * 0.6,
-    );
+    final oval = Rect.fromCenter(center: Offset(w / 2, h * 0.5), width: w * 0.62, height: h * 0.6);
     canvas.drawPath(
       dashPath(Path()..addOval(oval), dash: 6, gap: 6),
       paint
