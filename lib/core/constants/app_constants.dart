@@ -7,7 +7,8 @@ class AppConstants {
       'Untuk masalah kulit yang serius, konsultasikan dengan dokter spesialis kulit.';
 
   /// Default base URL backend FastAPI (selaras dengan backend CNN).
-  static const defaultServerUrl = 'http://10.0.163.127:8000';
+  static const defaultServerUrl =
+      'https://chordamesodermal-unausterely-eileen.ngrok-free.dev';
 
   /// Endpoint klasifikasi pada backend FastAPI.
   static const classifyPath = '/api/predictions/detect';

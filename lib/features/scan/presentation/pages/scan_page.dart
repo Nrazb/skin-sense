@@ -7,7 +7,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
+import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:skinsense/core/theme/app_theme.dart';
 import 'package:skinsense/features/scan/presentation/bloc/scan_bloc.dart';
 import 'package:skinsense/features/scan/presentation/pages/result_page.dart';
@@ -112,9 +114,10 @@ class _ScanPageState extends State<ScanPage> with WidgetsBindingObserver {
   Future<void> _startCamera(CameraDescription camera) async {
     await _stopCameraSafely();
 
+    // Gunakan ResolutionPreset.high agar pori-pori & tekstur kulit tertangkap tajam
     final controller = CameraController(
       camera,
-      ResolutionPreset.medium,
+      ResolutionPreset.high,
       enableAudio: false,
       imageFormatGroup: Platform.isAndroid
           ? ImageFormatGroup.nv21
@@ -234,19 +237,20 @@ class _ScanPageState extends State<ScanPage> with WidgetsBindingObserver {
         final centerX = box.center.dx / effectiveFrameWidth;
         final centerY = box.center.dy / effectiveFrameHeight;
         final isCentered =
-            centerX > 0.20 &&
-            centerX < 0.80 &&
-            centerY > 0.16 &&
-            centerY < 0.84;
+            centerX > 0.22 &&
+            centerX < 0.78 &&
+            centerY > 0.18 &&
+            centerY < 0.82;
 
+        // Ekstra close-up: wajah harus mengisi 58% - 82% lebar frame
         _ScanReadinessStatus status;
         if (isLowLight) {
           status = _ScanReadinessStatus.lowLight;
         } else if (!isCentered) {
           status = _ScanReadinessStatus.noFace;
-        } else if (widthRatio < 0.33) {
+        } else if (widthRatio < 0.58) {
           status = _ScanReadinessStatus.tooFar;
-        } else if (widthRatio > 0.56) {
+        } else if (widthRatio > 0.82) {
           status = _ScanReadinessStatus.tooClose;
         } else {
           status = _ScanReadinessStatus.ideal;
@@ -293,18 +297,87 @@ class _ScanPageState extends State<ScanPage> with WidgetsBindingObserver {
     );
   }
 
+  /// Memotong foto sesuai kotak wajah terdeteksi (dengan margin 15%)
+  /// agar model CNN fokus menganalisis kulit wajah tanpa background yang terlalu luas.
+  Future<String> _cropToDetectedFace(String originalPath) async {
+    final faceRect = _detectedFaceRect;
+    final frameSize = _cameraImageSize;
+    if (faceRect == null || frameSize == null) return originalPath;
+
+    try {
+      final bytes = await File(originalPath).readAsBytes();
+      final decoded = img.decodeImage(bytes);
+      if (decoded == null) return originalPath;
+
+      final baked = img.bakeOrientation(decoded);
+      final isFrontCamera =
+          _cameras[_selectedCameraIndex].lensDirection ==
+          CameraLensDirection.front;
+
+      final scaleX = baked.width / frameSize.width;
+      final scaleY = baked.height / frameSize.height;
+
+      // Tambah margin 15% di sekeliling wajah agar dahi & dagu ikut utuh
+      final padX = faceRect.width * 0.15;
+      final padY = faceRect.height * 0.18;
+
+      double normLeft = (faceRect.left - padX) * scaleX;
+      double normRight = (faceRect.right + padX) * scaleX;
+      final double normTop = (faceRect.top - padY) * scaleY;
+      final double normBottom = (faceRect.bottom + padY) * scaleY;
+
+      // Jika kamera depan menyimpan gambar non-mirror sedangkan preview di-mirror
+      if (isFrontCamera && Platform.isAndroid) {
+        final mirroredLeft = baked.width - normRight;
+        final mirroredRight = baked.width - normLeft;
+        normLeft = mirroredLeft;
+        normRight = mirroredRight;
+      }
+
+      final x = normLeft.clamp(0, baked.width - 1).toInt();
+      final y = normTop.clamp(0, baked.height - 1).toInt();
+      final w = (normRight - normLeft).clamp(1, baked.width - x).toInt();
+      final h = (normBottom - normTop).clamp(1, baked.height - y).toInt();
+
+      final cropped = img.copyCrop(baked, x: x, y: y, width: w, height: h);
+      final tempDir = await getTemporaryDirectory();
+      final croppedPath =
+          '${tempDir.path}/face_crop_${DateTime.now().millisecondsSinceEpoch}.jpg';
+      await File(croppedPath).writeAsBytes(img.encodeJpg(cropped, quality: 92));
+
+      return croppedPath;
+    } catch (_) {
+      return originalPath;
+    }
+  }
+
   Future<void> _capturePhoto() async {
     final controller = _cameraController;
     if (controller == null || !controller.value.isInitialized) return;
+
+    // Peringatkan jika wajah terlalu jauh agar hasil CNN tidak buram
+    if (_readinessStatus == _ScanReadinessStatus.tooFar) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: Color(0xFFFF5A67),
+          content: Text(
+            'Wajah masih terlalu jauh. Dekatkan wajah hingga bingkai oval berwarna hijau.',
+          ),
+        ),
+      );
+      return;
+    }
 
     try {
       if (controller.value.isStreamingImages) {
         await controller.stopImageStream();
       }
       final XFile file = await controller.takePicture();
+      final processedPath = await _cropToDetectedFace(file.path);
       if (!mounted) return;
 
-      context.read<ScanBloc>().add(ScanImageCaptured(file.path));
+      context.read<ScanBloc>().add(ScanImageCaptured(processedPath));
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(
@@ -345,13 +418,13 @@ class _ScanPageState extends State<ScanPage> with WidgetsBindingObserver {
             const _GuideRow(
               icon: Icons.straighten_rounded,
               text:
-                  'Jaga jarak ±30 cm hingga bingkai oval dan siku berubah menjadi hijau.',
+                  'Dekatkan wajah (sekitar 20–25 cm) hingga memenuhi bingkai oval dan berubah menjadi hijau.',
             ),
             const SizedBox(height: 10),
             const _GuideRow(
               icon: Icons.wb_sunny_outlined,
               text:
-                  'Pastikan ruangan cukup terang agar tidak muncul peringatan cahaya kurang.',
+                  'Pastikan ruangan cukup terang agar pori-pori dan tekstur kulit terlihat jelas.',
             ),
             const SizedBox(height: 10),
             const _GuideRow(
@@ -368,28 +441,26 @@ class _ScanPageState extends State<ScanPage> with WidgetsBindingObserver {
   bool get _isLowLight => _readinessStatus == _ScanReadinessStatus.lowLight;
 
   Color get _indicatorColor {
-    return _isIdeal
-        ? const Color(0xFF10B981) // Hijau saat jarak ideal ±30 cm
-        : const Color(0xFFFF5A67); // Merah saat terlalu jauh/dekat/gelap
+    return _isIdeal ? const Color(0xFF10B981) : const Color(0xFFFF5A67);
   }
 
   String get _topLightingText {
     if (_isLowLight) {
       return 'Cahaya kurang (${_brightnessScore.round()}), cari tempat lebih terang';
     }
-    return 'Posisikan wajah di bingkai, pastikan cahaya cukup';
+    return 'Penuhi bingkai oval dengan wajahmu, pastikan cahaya cukup';
   }
 
   String get _bottomWarningText {
     switch (_readinessStatus) {
       case _ScanReadinessStatus.ideal:
-        return 'Jarak ideal (±30 cm) terdeteksi, siap untuk memindai';
+        return 'Jarak dekat ideal terdeteksi • Tekstur kulit jelas & siap dipindai';
       case _ScanReadinessStatus.lowLight:
         return 'Pencahayaan terlalu redup, hadapkan wajah ke sumber cahaya';
       case _ScanReadinessStatus.tooFar:
-        return 'Jarak terlalu jauh, dekatkan wajah ke arah kamera (±30 cm)';
+        return 'Wajah masih terlalu jauh, dekatkan lagi hingga memenuhi bingkai oval';
       case _ScanReadinessStatus.tooClose:
-        return 'Jarak terlalu dekat, mundurkan wajah sedikit (±30 cm)';
+        return 'Jarak terlalu dekat, mundurkan wajah sedikit dari kamera';
       case _ScanReadinessStatus.noFace:
         return 'Wajah tidak terdeteksi, coba hadap lurus ke kamera';
     }
@@ -440,7 +511,6 @@ class _ScanPageState extends State<ScanPage> with WidgetsBindingObserver {
                 ListView(
                   padding: const EdgeInsets.fromLTRB(18, 10, 18, 115),
                   children: [
-                    // 1. Top Header Bar (Tombol Kembali + Judul Tengah + Tombol Bantuan ?)
                     // 1. Top Header Bar (Judul Tengah Simetris + Tombol Bantuan ? di Kanan)
                     SizedBox(
                       height: 44,
@@ -483,7 +553,7 @@ class _ScanPageState extends State<ScanPage> with WidgetsBindingObserver {
                     ),
                     const SizedBox(height: 14),
 
-                    // 2. Kartu Kamera Utama (Viewfinder Card sesuai mockup)
+                    // 2. Kartu Kamera Utama
                     ClipRRect(
                       borderRadius: BorderRadius.circular(28),
                       child: AspectRatio(
@@ -549,23 +619,21 @@ class _ScanPageState extends State<ScanPage> with WidgetsBindingObserver {
                                   ),
                                 ),
 
-                              // Bingkai Panduan Oval Putus-putus + Siku Sudut + Crosshair Tengah
+                              // Bingkai Panduan Oval Lebih Besar agar Wajah Dekat
                               IgnorePointer(
                                 child: Center(
                                   child: SizedBox(
-                                    width: 225,
-                                    height: 280,
+                                    width: 245,
+                                    height: 300,
                                     child: Stack(
                                       alignment: Alignment.center,
                                       children: [
-                                        // Oval putus-putus (Hijau jika ±30cm, Merah jika jauh/dekat/gelap)
                                         CustomPaint(
-                                          size: const Size(190, 250),
+                                          size: const Size(212, 272),
                                           painter: _DashedOvalPainter(
                                             color: _indicatorColor,
                                           ),
                                         ),
-                                        // 4 Siku Sudut Putih/Berwarna
                                         _CornerBracket(
                                           alignment: Alignment.topLeft,
                                           color: _isIdeal
@@ -590,7 +658,6 @@ class _ScanPageState extends State<ScanPage> with WidgetsBindingObserver {
                                               ? _indicatorColor
                                               : Colors.white,
                                         ),
-                                        // Titik target tengah
                                         Container(
                                           width: 8,
                                           height: 8,
@@ -655,7 +722,7 @@ class _ScanPageState extends State<ScanPage> with WidgetsBindingObserver {
                                 ),
                               ),
 
-                              // Banner Bawah di Dalam Kamera (Status Deteksi Wajah & Jarak ±30cm)
+                              // Banner Bawah di Dalam Kamera
                               Positioned(
                                 bottom: 14,
                                 left: 16,
@@ -725,7 +792,6 @@ class _ScanPageState extends State<ScanPage> with WidgetsBindingObserver {
                           onTap: isProcessing ? null : _pickFromGallery,
                         ),
 
-                        // Tombol Shutter Tengah (Pindai)
                         Column(
                           children: [
                             GestureDetector(
@@ -815,7 +881,7 @@ class _ScanPageState extends State<ScanPage> with WidgetsBindingObserver {
                   ],
                 ),
 
-                // 5. Loading Overlay saat Validasi & Analisis CNN
+                // 5. Loading Overlay
                 if (isProcessing)
                   Container(
                     color: const Color(0xFF0A1633).withOpacity(0.82),
