@@ -48,7 +48,7 @@ class SkinRemoteDataSource {
         'file': await MultipartFile.fromFile(imagePath, filename: fileName),
         'sensitivity': sensitivityScore,
         'avoided_ingredients': avoidedIngredients.join(','),
-        'top_n': 12,
+        'top_n': 5,
       });
 
       final response = await _dio.post(

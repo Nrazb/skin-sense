@@ -1,158 +1,115 @@
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:skinsense/core/constants/app_constants.dart';
 import 'package:skinsense/features/profile/domain/entities/user_profile.dart';
 import 'package:skinsense/features/recommendation/domain/entities/product.dart';
 import 'package:skinsense/features/recommendation/domain/entities/recommendation.dart';
 import 'package:skinsense/features/recommendation/domain/repositories/product_repository.dart';
-import 'package:skinsense/features/recommendation/domain/services/fuzzy_sugeno_engine.dart';
-import 'package:skinsense/features/recommendation/domain/services/routine_builder.dart';
-import 'package:skinsense/features/recommendation/domain/services/saw_ranker.dart';
+import 'package:skinsense/features/scan/data/datasources/skin_remote_datasource.dart';
 import 'package:skinsense/features/scan/domain/entities/skin_analysis.dart';
 
-/// Pipeline hybrid: Fuzzy Sugeno -> bobot dinamis -> SAW per kategori.
 class GenerateRecommendationUseCase {
-  const GenerateRecommendationUseCase({
-    required ProductRepository products,
-    FuzzySugenoEngine engine = const FuzzySugenoEngine(),
-    SawRanker ranker = const SawRanker(),
-    RoutineBuilder routine = const RoutineBuilder(),
-    this.topPerCategory = 3,
-  }) : _products = products,
-       _engine = engine,
-       _ranker = ranker,
-       _routine = routine;
+  GenerateRecommendationUseCase({
+    ProductRepository? products,
+    SkinRemoteDataSource? remote,
+  }) : _remote = remote ?? SkinRemoteDataSource();
 
-  final ProductRepository _products;
-  final FuzzySugenoEngine _engine;
-  final SawRanker _ranker;
-  final RoutineBuilder _routine;
-  final int topPerCategory;
+  final SkinRemoteDataSource _remote;
 
   Future<Recommendation> call({
     required SkinAnalysis analysis,
     required UserProfile profile,
+    bool useCachedPayload = false,
   }) async {
-    final hasServerProducts =
-        (analysis.serverPayload?['products'] is List) &&
-        (analysis.serverPayload!['products'] as List).isNotEmpty;
+    Map<String, dynamic>? payload = analysis.serverPayload;
 
-    final catalog = hasServerProducts
-        ? const <Product>[]
-        : await _products.getAll();
-    return build(analysis: analysis, profile: profile, catalog: catalog);
-  }
+    if (!useCachedPayload) {
+      final prefs = await SharedPreferences.getInstance();
+      final baseUrl =
+          prefs.getString(AppConstants.prefsServerUrl) ??
+          AppConstants.defaultServerUrl;
 
-  bool _matchesCategory(String rawCategory, ProductCategory target) {
-    final cat = rawCategory.toLowerCase().trim();
-    switch (target) {
-      case ProductCategory.cleanser:
-        return cat.contains('cleans') ||
-            cat.contains('wash') ||
-            cat.contains('sabun');
-      case ProductCategory.serum:
-        return cat.contains('serum') ||
-            cat.contains('essence') ||
-            cat.contains('ampoule');
-      case ProductCategory.moisturizer:
-        return cat.contains('moist') ||
-            cat.contains('cream') ||
-            cat.contains('gel') ||
-            cat.contains('lotion');
-      case ProductCategory.sunscreen:
-        return cat.contains('sun') || cat.contains('spf') || cat.contains('uv');
-    }
-  }
+      if (baseUrl.isNotEmpty) {
+        try {
+          final avoidTerms = [
+            for (final label in profile.avoidedIngredients)
+              ...UserProfile.keywordsFor(label),
+          ];
 
-  Recommendation build({
-    required SkinAnalysis analysis,
-    required UserProfile profile,
-    required List<Product> catalog,
-  }) {
-    final need = _engine.infer(
-      probabilities: analysis.probabilities,
-      sensitivity: profile.sensitivity,
-    );
-
-    final avoidKeywords = [
-      for (final label in profile.avoidedIngredients)
-        ...UserProfile.keywordsFor(label),
-    ];
-
-    final result = <ProductCategory, List<RankedProduct>>{};
-
-    // 1. Gunakan daftar produk hasil ranking Fuzzy-SAW dari backend FastAPI
-    final serverProducts = analysis.serverPayload?['products'];
-    if (serverProducts is List && serverProducts.isNotEmpty) {
-      for (final category in ProductCategory.values) {
-        final matched = <RankedProduct>[];
-        for (final raw in serverProducts) {
-          if (raw is! Map) continue;
-          final rawCat = (raw['category'] ?? '').toString();
-          if (!_matchesCategory(rawCat, category)) continue;
-
-          final ingredients =
-              (raw['attention_ingredients'] as List?)
-                  ?.map((e) => e.toString())
-                  .toList() ??
-              const <String>[];
-
-          final product = Product(
-            id: (raw['product_id'] ?? '').toString(),
-            name: (raw['name'] ?? '').toString(),
-            brand: (raw['brand'] ?? '').toString(),
-            category: category,
-            price: 0,
-            rating: 4.8,
-            oilControl: need.oilControl / 10,
-            hydration: need.hydration / 10,
-            gentleness: need.gentleness / 10,
-            ingredients: ingredients,
+          final response = await _remote.classify(
+            baseUrl: baseUrl,
+            imagePath: analysis.imagePath,
+            sensitivity: profile.sensitivity,
+            avoidedIngredients: avoidTerms,
           );
-
-          if (product.containsAny(avoidKeywords)) continue;
-
-          matched.add(
-            RankedProduct(
-              product: product,
-              score: (raw['score'] as num?)?.toDouble() ?? 0.0,
-              rank: matched.length + 1,
-            ),
-          );
+          payload = response.rawPayload;
+        } catch (_) {
+          // Gunakan payload hasil scan awal jika permintaan ulang gagal
         }
-        result[category] = matched.take(topPerCategory).toList();
       }
     }
 
-    // 2. Fallback SAW lokal jika ada kategori yang kosong dan katalog lokal tersedia
-    if (catalog.isNotEmpty) {
-      final dynamicWeights = SawRanker.dynamicWeights(need);
-      for (final category in ProductCategory.values) {
-        if ((result[category] ?? const []).isNotEmpty) continue;
+    return _parsePayload(payload);
+  }
 
-        final candidates = catalog
-            .where(
-              (p) => p.category == category && !p.containsAny(avoidKeywords),
-            )
-            .toList();
+  Recommendation _parsePayload(Map<String, dynamic>? payload) {
+    if (payload == null) {
+      return const Recommendation(treatments: [], products: []);
+    }
 
-        final fuzzyRanked = _ranker.rank(candidates, dynamicWeights);
-        final fixedRanked = _ranker.rank(candidates, SawRanker.fixedWeights);
-        final fixedRankById = {
-          for (final r in fixedRanked) r.product.id: r.rank,
-        };
+    final rawProducts = payload['products'];
+    final products = <RankedProduct>[];
+    if (rawProducts is List) {
+      for (var i = 0; i < rawProducts.length; i++) {
+        final raw = rawProducts[i];
+        if (raw is! Map) continue;
+        final map = Map<String, dynamic>.from(raw);
 
-        result[category] = fuzzyRanked
-            .take(topPerCategory)
-            .map((r) => r.withFixedRank(fixedRankById[r.product.id] ?? r.rank))
-            .toList();
+        final ingredients =
+            (map['attention_ingredients'] as List?)
+                ?.map((e) => e.toString())
+                .where((e) => e.trim().isNotEmpty)
+                .toList() ??
+            const <String>[];
+
+        final rawCat = (map['category'] ?? '').toString();
+        final product = Product(
+          id: (map['product_id'] ?? '').toString(),
+          name: (map['name'] ?? '').toString(),
+          brand: (map['brand'] ?? '').toString(),
+          category: ProductCategory.fromName(rawCat),
+          rawCategory: rawCat,
+          price: 0,
+          rating: 0,
+          oilControl: 0,
+          hydration: 0,
+          gentleness: 0,
+          ingredients: ingredients,
+        );
+
+        products.add(
+          RankedProduct(
+            product: product,
+            score: (map['score'] as num?)?.toDouble() ?? 0.0,
+            rank: (map['rank'] as num?)?.toInt() ?? (i + 1),
+          ),
+        );
+      }
+    }
+
+    final rawTreatments = payload['treatments'];
+    final treatments = <TreatmentRecommendation>[];
+    if (rawTreatments is List) {
+      for (final raw in rawTreatments) {
+        if (raw is! Map) continue;
+        treatments.add(
+          TreatmentRecommendation.fromJson(Map<String, dynamic>.from(raw)),
+        );
       }
     }
 
     return Recommendation(
-      need: need,
-      morning: _routine.morning(need),
-      night: _routine.night(need),
-      recommendedIngredients: _routine.recommendedIngredients(need, profile),
-      avoidedIngredients: _routine.avoidedIngredients(need, profile),
-      products: result,
+      treatments: treatments,
+      products: products.take(5).toList(),
     );
   }
 }

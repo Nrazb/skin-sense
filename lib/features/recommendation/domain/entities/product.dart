@@ -7,14 +7,19 @@ enum ProductCategory {
   sunscreen;
 
   String get label => switch (this) {
-        ProductCategory.cleanser => 'Cleanser',
-        ProductCategory.serum => 'Serum',
-        ProductCategory.moisturizer => 'Moisturizer',
-        ProductCategory.sunscreen => 'Sunscreen',
-      };
+    ProductCategory.cleanser => 'Cleanser',
+    ProductCategory.serum => 'Serum',
+    ProductCategory.moisturizer => 'Moisturizer',
+    ProductCategory.sunscreen => 'Sunscreen',
+  };
 
-  static ProductCategory fromName(String raw) =>
-      ProductCategory.values.firstWhere((c) => c.name == raw.toLowerCase());
+  static ProductCategory fromName(String raw) {
+    final lower = raw.toLowerCase().trim();
+    return ProductCategory.values.firstWhere(
+      (c) => lower.contains(c.name),
+      orElse: () => ProductCategory.serum,
+    );
+  }
 }
 
 class Product extends Equatable {
@@ -23,6 +28,7 @@ class Product extends Equatable {
     required this.name,
     required this.brand,
     required this.category,
+    this.rawCategory,
     required this.price,
     required this.rating,
     required this.oilControl,
@@ -35,17 +41,19 @@ class Product extends Equatable {
   final String name;
   final String brand;
   final ProductCategory category;
+  final String? rawCategory;
   final int price;
-
-  /// Rating 0-5.
   final double rating;
-
-  /// Skor manfaat 0-10.
   final double oilControl;
   final double hydration;
   final double gentleness;
-
   final List<String> ingredients;
+
+  String get categoryDisplay {
+    final raw = rawCategory?.trim() ?? '';
+    if (raw.isEmpty) return category.label;
+    return raw[0].toUpperCase() + raw.substring(1).toLowerCase();
+  }
 
   bool containsAny(Iterable<String> keywords) {
     final lower = ingredients.map((e) => e.toLowerCase()).toList();
@@ -53,18 +61,20 @@ class Product extends Equatable {
   }
 
   factory Product.fromJson(Map<String, dynamic> json) => Product(
-        id: json['id'] as String,
-        name: json['name'] as String,
-        brand: json['brand'] as String,
-        category: ProductCategory.fromName(json['category'] as String),
-        price: (json['price'] as num).toInt(),
-        rating: (json['rating'] as num).toDouble(),
-        oilControl: (json['oil_control'] as num).toDouble(),
-        hydration: (json['hydration'] as num).toDouble(),
-        gentleness: (json['gentleness'] as num).toDouble(),
-        ingredients:
-            (json['ingredients'] as List).map((e) => e.toString()).toList(),
-      );
+    id: (json['id'] ?? json['product_id'] ?? '').toString(),
+    name: (json['name'] ?? '').toString(),
+    brand: (json['brand'] ?? '').toString(),
+    category: ProductCategory.fromName((json['category'] ?? '').toString()),
+    rawCategory: json['category']?.toString(),
+    price: (json['price'] as num?)?.toInt() ?? 0,
+    rating: (json['rating'] as num?)?.toDouble() ?? 0.0,
+    oilControl: (json['oil_control'] as num?)?.toDouble() ?? 0.0,
+    hydration: (json['hydration'] as num?)?.toDouble() ?? 0.0,
+    gentleness: (json['gentleness'] as num?)?.toDouble() ?? 0.0,
+    ingredients:
+        (json['ingredients'] as List?)?.map((e) => e.toString()).toList() ??
+        const [],
+  );
 
   @override
   List<Object?> get props => [id];
