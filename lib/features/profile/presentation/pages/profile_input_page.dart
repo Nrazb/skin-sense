@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:skinsense/core/theme/app_theme.dart';
-import 'package:skinsense/core/utils/formatters.dart';
 import 'package:skinsense/features/profile/domain/entities/user_profile.dart';
 import 'package:skinsense/features/profile/presentation/cubit/profile_cubit.dart';
 import 'package:skinsense/features/recommendation/presentation/pages/recommendation_page.dart';
@@ -19,7 +18,6 @@ class ProfileInputPage extends StatefulWidget {
 
 class _ProfileInputPageState extends State<ProfileInputPage> {
   late double _sensitivity;
-  late double _budget;
   late Set<String> _avoided;
   final _customController = TextEditingController();
 
@@ -36,7 +34,6 @@ class _ProfileInputPageState extends State<ProfileInputPage> {
     super.initState();
     final saved = context.read<ProfileCubit>().state;
     _sensitivity = saved.sensitivity.toDouble();
-    _budget = saved.maxBudget.clamp(25000, 500000).toDouble();
     _avoided = {...saved.avoidedIngredients};
   }
 
@@ -56,21 +53,23 @@ class _ProfileInputPageState extends State<ProfileInputPage> {
   Future<void> _submit() async {
     final profile = UserProfile(
       sensitivity: _sensitivity.round(),
-      maxBudget: _budget.round(),
       avoidedIngredients: _avoided.toList(),
     );
     await context.read<ProfileCubit>().save(profile);
     if (!mounted) return;
-    Navigator.of(context).pushReplacement(MaterialPageRoute(
-      builder: (_) =>
-          RecommendationPage(analysis: widget.analysis, profile: profile),
-    ));
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) =>
+            RecommendationPage(analysis: widget.analysis, profile: profile),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final customOnly =
-        _avoided.where((e) => !UserProfile.knownAllergens.containsKey(e));
+    final customOnly = _avoided.where(
+      (e) => !UserProfile.knownAllergens.containsKey(e),
+    );
     return Scaffold(
       backgroundColor: AppTheme.pearl,
       appBar: AppBar(title: const Text('Profil Kebutuhan')),
@@ -91,7 +90,7 @@ class _ProfileInputPageState extends State<ProfileInputPage> {
                   SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      'Sesuaikan 3 parameter berikut agar sistem Fuzzy-SAW menyusun rekomendasi yang paling pas.',
+                      'Sesuaikan 2 parameter berikut agar sistem Fuzzy-SAW menyusun rekomendasi yang paling pas.',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 12.5,
@@ -121,7 +120,9 @@ class _ProfileInputPageState extends State<ProfileInputPage> {
                       ),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 4),
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: AppTheme.coralSoft,
                           borderRadius: BorderRadius.circular(12),
@@ -151,60 +152,6 @@ class _ProfileInputPageState extends State<ProfileInputPage> {
                       divisions: 4,
                       label: _sensitivityLabels[_sensitivity.round()],
                       onChanged: (v) => setState(() => _sensitivity = v),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            // Anggaran
-            SectionCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Anggaran Maks. / Produk',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 14.5,
-                          color: AppTheme.navy,
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: AppTheme.mist,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          Formatters.rupiah(_budget),
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800,
-                            color: AppTheme.navy,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  SliderTheme(
-                    data: SliderTheme.of(context).copyWith(
-                      activeTrackColor: AppTheme.navy,
-                      inactiveTrackColor: AppTheme.mist,
-                      thumbColor: AppTheme.coral,
-                    ),
-                    child: Slider(
-                      value: _budget,
-                      min: 25000,
-                      max: 500000,
-                      divisions: 19,
-                      label: Formatters.rupiah(_budget),
-                      onChanged: (v) => setState(() => _budget = v),
                     ),
                   ),
                 ],
@@ -253,9 +200,11 @@ class _ProfileInputPageState extends State<ProfileInputPage> {
                                 ? AppTheme.coral
                                 : AppTheme.border,
                           ),
-                          onSelected: (on) => setState(() => on
-                              ? _avoided.add(label)
-                              : _avoided.remove(label)),
+                          onSelected: (on) => setState(
+                            () => on
+                                ? _avoided.add(label)
+                                : _avoided.remove(label),
+                          ),
                         ),
                       for (final label in customOnly)
                         InputChip(

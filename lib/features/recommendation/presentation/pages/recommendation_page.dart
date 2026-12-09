@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:skinsense/core/theme/app_theme.dart';
-import 'package:skinsense/core/utils/formatters.dart';
 import 'package:skinsense/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:skinsense/features/auth/presentation/pages/auth_page.dart';
 import 'package:skinsense/features/history/domain/entities/history_record.dart';
@@ -113,9 +112,9 @@ class _BodyState extends State<_Body> {
 
     setState(() => _saving = true);
     await context.read<HistoryCubit>().add(
-          HistoryRecord(analysis: widget.analysis, profile: widget.profile),
-          userId: user.id,
-        );
+      HistoryRecord(analysis: widget.analysis, profile: widget.profile),
+      userId: user.id,
+    );
 
     if (!mounted) return;
     setState(() {
@@ -161,7 +160,9 @@ class _BodyState extends State<_Body> {
                 children: [
                   Container(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 4),
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: AppTheme.coral,
                       borderRadius: BorderRadius.circular(20),
@@ -196,7 +197,7 @@ class _BodyState extends State<_Body> {
               ),
               const SizedBox(height: 4),
               Text(
-                'Anggaran maks. ${Formatters.rupiah(widget.profile.maxBudget)} per produk',
+                'Berdasarkan kecocokan bahan aktif & profil kebutuhan kulit',
                 style: TextStyle(
                   color: Colors.white.withOpacity(0.78),
                   fontSize: 12.5,
@@ -213,8 +214,11 @@ class _BodyState extends State<_Body> {
             children: [
               const Row(
                 children: [
-                  Icon(Icons.analytics_outlined,
-                      size: 19, color: AppTheme.navy),
+                  Icon(
+                    Icons.analytics_outlined,
+                    size: 19,
+                    color: AppTheme.navy,
+                  ),
                   SizedBox(width: 8),
                   Text(
                     'Profil Kebutuhan Kulit',
@@ -316,8 +320,11 @@ class _BodyState extends State<_Body> {
               children: [
                 const Row(
                   children: [
-                    Icon(Icons.check_circle_outline_rounded,
-                        size: 18, color: AppTheme.emerald),
+                    Icon(
+                      Icons.check_circle_outline_rounded,
+                      size: 18,
+                      color: AppTheme.emerald,
+                    ),
                     SizedBox(width: 6),
                     Text(
                       'Bahan Aktif yang Cocok',
@@ -338,8 +345,7 @@ class _BodyState extends State<_Body> {
                 const SizedBox(height: 16),
                 const Row(
                   children: [
-                    Icon(Icons.block_rounded,
-                        size: 18, color: AppTheme.coral),
+                    Icon(Icons.block_rounded, size: 18, color: AppTheme.coral),
                     SizedBox(width: 6),
                     Text(
                       'Bahan yang Dihindari',
@@ -361,11 +367,11 @@ class _BodyState extends State<_Body> {
             ),
           ),
         ] else ...[
-          Padding(
-            padding: const EdgeInsets.only(left: 2, bottom: 10),
+          const Padding(
+            padding: EdgeInsets.only(left: 2, bottom: 10),
             child: Text(
-              'Diurutkan dengan Fuzzy-SAW (maks. ${Formatters.rupiah(widget.profile.maxBudget)}/produk).',
-              style: const TextStyle(
+              'Diurutkan dengan metode Fuzzy-SAW berdasarkan kesesuaian formulasi kulit.',
+              style: TextStyle(
                 fontSize: 12,
                 color: AppTheme.slate,
                 height: 1.4,
@@ -400,7 +406,7 @@ class _BodyState extends State<_Body> {
             if ((rec.products[category] ?? const []).isEmpty)
               const SectionCard(
                 child: Text(
-                  'Tidak ada produk yang memenuhi anggaran dan filter bahan. Coba naikkan anggaran atau kurangi bahan yang dihindari.',
+                  'Tidak ada produk yang memenuhi filter bahan pada kategori ini.',
                   style: TextStyle(fontSize: 12.5, color: AppTheme.slate),
                 ),
               )
@@ -414,7 +420,6 @@ class _BodyState extends State<_Body> {
         const DisclaimerBanner(),
         const SizedBox(height: 16),
 
-        // Primary Action: Simpan ke Riwayat (wajib Login / Daftar terlebih dahulu)
         if (!widget.isFromHistory) ...[
           FilledButton.icon(
             style: FilledButton.styleFrom(
@@ -437,9 +442,7 @@ class _BodyState extends State<_Body> {
                     size: 19,
                   ),
             label: Text(
-              _saved
-                  ? 'Tersimpan di Riwayat'
-                  : 'Simpan Hasil Scan ke Riwayat',
+              _saved ? 'Tersimpan di Riwayat' : 'Simpan Hasil Scan ke Riwayat',
             ),
           ),
           const SizedBox(height: 10),

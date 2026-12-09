@@ -72,7 +72,9 @@ class ProductTile extends StatelessWidget {
                       const SizedBox(width: 6),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 7, vertical: 2),
+                          horizontal: 7,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: AppTheme.coralSoft,
                           borderRadius: BorderRadius.circular(6),
@@ -98,34 +100,11 @@ class ProductTile extends StatelessWidget {
                     color: AppTheme.navy,
                   ),
                 ),
-                const SizedBox(height: 5),
-                Row(
-                  children: [
-                    Text(
-                      Formatters.rupiah(p.price),
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                        color: AppTheme.navy,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    const Icon(Icons.star_rounded,
-                        size: 15, color: AppTheme.gold),
-                    const SizedBox(width: 2),
-                    Text(
-                      '${p.rating}',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.slate,
-                      ),
-                    ),
-                  ],
-                ),
                 const SizedBox(height: 6),
                 Text(
-                  'Kandungan: ${p.ingredients.take(3).join(', ')}',
+                  p.ingredients.isEmpty
+                      ? 'Formula terverifikasi aman untuk profil kulitmu'
+                      : 'Perhatian kandungan: ${p.ingredients.take(3).join(', ')}',
                   style: const TextStyle(
                     fontSize: 11.5,
                     height: 1.35,

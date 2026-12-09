@@ -6,14 +6,13 @@ class AppConstants {
       'SkinSense bersifat edukatif dan bukan alat diagnosis medis. '
       'Untuk masalah kulit yang serius, konsultasikan dengan dokter spesialis kulit.';
 
-  /// Default base URL backend FastAPI (selaras dengan backend CNN).
+  /// Isi dengan URL Ngrok / server backend yang sedang dijalankan temanmu
   static const defaultServerUrl =
       'https://chordamesodermal-unausterely-eileen.ngrok-free.dev';
 
-  /// Endpoint klasifikasi pada backend FastAPI.
-  static const classifyPath = '/api/predictions/detect';
+  /// Sesuai dengan endpoint di app/routes/prediction_routes.py
+  static const classifyPath = '/api/predictions/detect-and-recommend';
 
-  /// Endpoint autentikasi & riwayat scan pada backend FastAPI.
   static const loginPath = '/api/auth/login';
   static const registerPath = '/api/auth/register';
   static const scansPath = '/api/scans';

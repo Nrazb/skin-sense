@@ -17,10 +17,10 @@ class SkinRepositoryImpl implements SkinRepository {
     required SkinRemoteDataSource remote,
     required SkinLocalClassifier local,
     required SettingsRepository settings,
-  })  : _faceValidator = faceValidator,
-        _remote = remote,
-        _local = local,
-        _settings = settings;
+  }) : _faceValidator = faceValidator,
+       _remote = remote,
+       _local = local,
+       _settings = settings;
 
   final FaceValidator _faceValidator;
   final SkinRemoteDataSource _remote;
@@ -33,26 +33,38 @@ class SkinRepositoryImpl implements SkinRepository {
 
   @override
   Future<SkinAnalysis> analyze(String imagePath) async {
-    Map<SkinType, double>? probs;
-    var source = AnalysisSource.onDevice;
-
     final url = _settings.serverUrl;
+    final savedPath = await _persistImage(imagePath);
+
     if (url.isNotEmpty) {
       try {
-        probs = await _remote.classify(baseUrl: url, imagePath: imagePath);
-        source = AnalysisSource.server;
+        final remoteRes = await _remote.classify(
+          baseUrl: url,
+          imagePath: imagePath,
+        );
+        return SkinAnalysis(
+          id: DateTime.now().microsecondsSinceEpoch.toString(),
+          imagePath: savedPath,
+          skinType: remoteRes.skinType,
+          confidence: remoteRes.confidence,
+          probabilities: remoteRes.probabilities,
+          createdAt: DateTime.now(),
+          source: AnalysisSource.server,
+          serverPayload: remoteRes.rawPayload,
+        );
       } on Failure {
         rethrow;
       } catch (e) {
         throw Failure('Gagal memproses klasifikasi ke server: $e');
       }
-    } else {
-      probs = await _local.classify(imagePath);
     }
 
-    final normalized = _normalize(probs);
-    final best = normalized.entries.reduce((a, b) => a.value >= b.value ? a : b);
-    final savedPath = await _persistImage(imagePath);
+    // Fallback on-device jika URL server dikosongkan
+    final rawProbs = await _local.classify(imagePath);
+    final normalized = _normalize(rawProbs);
+    final best = normalized.entries.reduce(
+      (a, b) => a.value >= b.value ? a : b,
+    );
 
     return SkinAnalysis(
       id: DateTime.now().microsecondsSinceEpoch.toString(),
@@ -61,7 +73,7 @@ class SkinRepositoryImpl implements SkinRepository {
       confidence: best.value,
       probabilities: normalized,
       createdAt: DateTime.now(),
-      source: source,
+      source: AnalysisSource.onDevice,
     );
   }
 
