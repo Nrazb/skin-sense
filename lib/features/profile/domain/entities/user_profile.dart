@@ -3,60 +3,65 @@ import 'package:equatable/equatable.dart';
 class UserProfile extends Equatable {
   const UserProfile({
     this.sensitivity = 3,
-    this.maxBudget = 150000,
     this.avoidedIngredients = const [],
+    this.preferredCategories = defaultCategories,
   });
 
-  /// Tingkat sensitivitas kulit 1 (tidak sensitif) sampai 5 (sangat sensitif).
   final int sensitivity;
-
-  /// Anggaran maksimum per produk (Rupiah).
-  final int maxBudget;
-
-  /// Bahan yang ingin dihindari (alergi/tidak cocok).
   final List<String> avoidedIngredients;
+  final List<String> preferredCategories;
 
-  /// Pilihan cepat bahan yang dihindari beserta kata kunci pencocokan INCI.
+  static const defaultCategories = <String>[
+    'cleanser',
+    'moisturizer',
+    'serum',
+    'sunscreen',
+    'toner',
+  ];
+
   static const Map<String, List<String>> knownAllergens = {
-    'Alkohol': ['alcohol denat', 'ethanol'],
-    'Pewangi': ['fragrance', 'parfum'],
-    'Retinol': ['retinol'],
-    'Asam salisilat': ['salicylic'],
-    'Niacinamide': ['niacinamide'],
-    'Minyak esensial': ['essential oil'],
-    'Paraben': ['paraben'],
-    'AHA': ['glycolic', 'lactic acid', 'mandelic'],
+    'Pewangi (Fragrance)': ['fragrance', 'parfum', 'linalool', 'limonene'],
+    'Alkohol denat.': ['alcohol denat', 'alcohol'],
+    'Paraben': ['methylparaben', 'propylparaben', 'paraben'],
+    'Minyak esensial': ['essential oil', 'lavender oil', 'peppermint'],
+    'Retinoid / Retinol': ['retinol', 'retinoid', 'retinal'],
+    'AHA / BHA tinggi': ['glycolic acid', 'salicylic acid', 'lactic acid'],
   };
 
   static List<String> keywordsFor(String label) =>
-      knownAllergens[label] ?? [label.toLowerCase().trim()];
+      knownAllergens[label] ?? [label.toLowerCase()];
 
   UserProfile copyWith({
     int? sensitivity,
-    int? maxBudget,
     List<String>? avoidedIngredients,
+    List<String>? preferredCategories,
   }) {
     return UserProfile(
       sensitivity: sensitivity ?? this.sensitivity,
-      maxBudget: maxBudget ?? this.maxBudget,
       avoidedIngredients: avoidedIngredients ?? this.avoidedIngredients,
+      preferredCategories: preferredCategories ?? this.preferredCategories,
     );
   }
 
   Map<String, dynamic> toJson() => {
-        'sensitivity': sensitivity,
-        'max_budget': maxBudget,
-        'avoided': avoidedIngredients,
-      };
+    'sensitivity': sensitivity,
+    'avoided_ingredients': avoidedIngredients,
+    'preferred_categories': preferredCategories,
+  };
 
   factory UserProfile.fromJson(Map<String, dynamic> json) => UserProfile(
-        sensitivity: (json['sensitivity'] as num?)?.toInt() ?? 3,
-        maxBudget: (json['max_budget'] as num?)?.toInt() ?? 150000,
-        avoidedIngredients:
-            (json['avoided'] as List?)?.map((e) => e.toString()).toList() ??
-                const [],
-      );
+    sensitivity: (json['sensitivity'] as num?)?.toInt() ?? 3,
+    avoidedIngredients:
+        (json['avoided_ingredients'] as List?)?.cast<String>() ?? const [],
+    preferredCategories:
+        (json['preferred_categories'] as List?)?.cast<String>() ??
+        defaultCategories,
+  );
 
   @override
-  List<Object?> get props => [sensitivity, maxBudget, avoidedIngredients];
+  List<Object?> get props => [
+    sensitivity,
+    avoidedIngredients,
+    preferredCategories,
+  ];
 }

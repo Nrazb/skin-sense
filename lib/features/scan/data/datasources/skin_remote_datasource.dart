@@ -35,20 +35,21 @@ class SkinRemoteDataSource {
     required String imagePath,
     int sensitivity = 3,
     List<String> avoidedIngredients = const [],
+    List<String> categories = const [],
   }) async {
     try {
       final cleanBase = baseUrl.replaceAll(RegExp(r'/+$'), '');
       final url = '$cleanBase${AppConstants.classifyPath}';
       final fileName = imagePath.split('/').last.split('\\').last;
 
-      // Backend menerima sensitivity dalam rentang 0..100
       final sensitivityScore = ((sensitivity - 1) / 4 * 100).clamp(0, 100);
 
       final formData = FormData.fromMap({
         'file': await MultipartFile.fromFile(imagePath, filename: fileName),
         'sensitivity': sensitivityScore,
         'avoided_ingredients': avoidedIngredients.join(','),
-        'top_n': 5,
+        if (categories.isNotEmpty) 'categories': categories.join(','),
+        'top_n': 50,
       });
 
       final response = await _dio.post(
@@ -81,11 +82,9 @@ class SkinRemoteDataSource {
         );
       }
 
-      // Backend mengembalikan confidence 0..100 (misal 85.42), konversi ke 0.0..1.0
       final rawConf = (payload['confidence'] as num?)?.toDouble() ?? 0.0;
       final conf = (rawConf > 1.0 ? rawConf / 100.0 : rawConf).clamp(0.0, 1.0);
 
-      // Bentuk probabilitas 3 kelas dari skin_type & confidence jika server tidak mengirim probabilities
       final Map<SkinType, double> probs = {};
       final rawProbs = (payload['probabilities'] as Map?)
           ?.cast<String, dynamic>();

@@ -136,6 +136,7 @@ class _BodyState extends State<_Body> {
   Widget build(BuildContext context) {
     final type = widget.analysis.skinType;
     final rec = widget.rec;
+    final selectedCatsText = widget.profile.preferredCategories.join(', ');
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 6, 20, 28),
@@ -204,6 +205,16 @@ class _BodyState extends State<_Body> {
                   fontWeight: FontWeight.w800,
                 ),
               ),
+              if (selectedCatsText.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(
+                  'Kategori: $selectedCatsText',
+                  style: TextStyle(
+                    color: Colors.white.withOpacity(0.82),
+                    fontSize: 12,
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -252,10 +263,10 @@ class _BodyState extends State<_Body> {
               _TreatmentTile(item: treatment),
         ] else ...[
           if (rec.products.isEmpty)
-            const SectionCard(
+            SectionCard(
               child: Text(
-                'Tidak ada produk yang sesuai dengan filter bahan yang dihindari.',
-                style: TextStyle(fontSize: 12.5, color: AppTheme.slate),
+                'Tidak ada produk untuk kategori ($selectedCatsText) yang sesuai filter bahan.',
+                style: const TextStyle(fontSize: 12.5, color: AppTheme.slate),
               ),
             )
           else

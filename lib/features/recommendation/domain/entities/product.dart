@@ -2,16 +2,12 @@ import 'package:equatable/equatable.dart';
 
 enum ProductCategory {
   cleanser,
+  toner,
   serum,
   moisturizer,
   sunscreen;
 
-  String get label => switch (this) {
-    ProductCategory.cleanser => 'Cleanser',
-    ProductCategory.serum => 'Serum',
-    ProductCategory.moisturizer => 'Moisturizer',
-    ProductCategory.sunscreen => 'Sunscreen',
-  };
+  String get label => name;
 
   static ProductCategory fromName(String raw) {
     final lower = raw.toLowerCase().trim();

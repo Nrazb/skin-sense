@@ -40,6 +40,7 @@ class GenerateRecommendationUseCase {
             imagePath: analysis.imagePath,
             sensitivity: profile.sensitivity,
             avoidedIngredients: avoidTerms,
+            categories: profile.preferredCategories,
           );
           payload = response.rawPayload;
         } catch (_) {
@@ -48,21 +49,62 @@ class GenerateRecommendationUseCase {
       }
     }
 
-    return _parsePayload(payload);
+    return _parsePayload(payload, profile.preferredCategories);
   }
 
-  Recommendation _parsePayload(Map<String, dynamic>? payload) {
+  bool _matchesSelectedCategory(String rawCategory, Set<String> selected) {
+    if (selected.isEmpty) return true;
+    final cat = rawCategory.toLowerCase().trim();
+    for (final s in selected) {
+      if (cat == s || cat.contains(s)) return true;
+      if (s == 'cleanser' && (cat.contains('wash') || cat.contains('cleans'))) {
+        return true;
+      }
+      if (s == 'moisturizer' &&
+          (cat.contains('moist') ||
+              cat.contains('cream') ||
+              cat.contains('lotion'))) {
+        return true;
+      }
+      if (s == 'serum' &&
+          (cat.contains('serum') ||
+              cat.contains('essence') ||
+              cat.contains('ampoule'))) {
+        return true;
+      }
+      if (s == 'sunscreen' && (cat.contains('sun') || cat.contains('spf'))) {
+        return true;
+      }
+      if (s == 'toner' && cat.contains('toner')) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  Recommendation _parsePayload(
+    Map<String, dynamic>? payload,
+    List<String> preferredCategories,
+  ) {
     if (payload == null) {
       return const Recommendation(treatments: [], products: []);
     }
 
+    final selectedCats = preferredCategories
+        .map((c) => c.toLowerCase().trim())
+        .toSet();
+
     final rawProducts = payload['products'];
     final products = <RankedProduct>[];
     if (rawProducts is List) {
-      for (var i = 0; i < rawProducts.length; i++) {
-        final raw = rawProducts[i];
+      for (final raw in rawProducts) {
         if (raw is! Map) continue;
         final map = Map<String, dynamic>.from(raw);
+
+        final rawCat = (map['category'] ?? '').toString();
+        if (!_matchesSelectedCategory(rawCat, selectedCats)) {
+          continue;
+        }
 
         final ingredients =
             (map['attention_ingredients'] as List?)
@@ -71,13 +113,12 @@ class GenerateRecommendationUseCase {
                 .toList() ??
             const <String>[];
 
-        final rawCat = (map['category'] ?? '').toString();
         final product = Product(
           id: (map['product_id'] ?? '').toString(),
           name: (map['name'] ?? '').toString(),
           brand: (map['brand'] ?? '').toString(),
           category: ProductCategory.fromName(rawCat),
-          rawCategory: rawCat,
+          rawCategory: rawCat.toLowerCase().trim(),
           price: 0,
           rating: 0,
           oilControl: 0,
@@ -90,9 +131,11 @@ class GenerateRecommendationUseCase {
           RankedProduct(
             product: product,
             score: (map['score'] as num?)?.toDouble() ?? 0.0,
-            rank: (map['rank'] as num?)?.toInt() ?? (i + 1),
+            rank: products.length + 1,
           ),
         );
+
+        if (products.length >= 5) break;
       }
     }
 
@@ -107,9 +150,6 @@ class GenerateRecommendationUseCase {
       }
     }
 
-    return Recommendation(
-      treatments: treatments,
-      products: products.take(5).toList(),
-    );
+    return Recommendation(treatments: treatments, products: products);
   }
 }

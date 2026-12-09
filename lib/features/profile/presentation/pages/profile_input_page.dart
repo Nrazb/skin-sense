@@ -18,6 +18,7 @@ class ProfileInputPage extends StatefulWidget {
 
 class _ProfileInputPageState extends State<ProfileInputPage> {
   late double _sensitivity;
+  late Set<String> _selectedCategories;
   late Set<String> _avoided;
   final _customController = TextEditingController();
 
@@ -29,11 +30,22 @@ class _ProfileInputPageState extends State<ProfileInputPage> {
     5: 'Sangat sensitif',
   };
 
+  static const _categories = <String>[
+    'cleanser',
+    'moisturizer',
+    'serum',
+    'sunscreen',
+    'toner',
+  ];
+
   @override
   void initState() {
     super.initState();
     final saved = context.read<ProfileCubit>().state;
     _sensitivity = saved.sensitivity.toDouble();
+    _selectedCategories = saved.preferredCategories.isEmpty
+        ? {..._categories}
+        : {...saved.preferredCategories};
     _avoided = {...saved.avoidedIngredients};
   }
 
@@ -53,6 +65,7 @@ class _ProfileInputPageState extends State<ProfileInputPage> {
   Future<void> _submit() async {
     final profile = UserProfile(
       sensitivity: _sensitivity.round(),
+      preferredCategories: _selectedCategories.toList(),
       avoidedIngredients: _avoided.toList(),
     );
     await context.read<ProfileCubit>().save(profile);
@@ -90,7 +103,7 @@ class _ProfileInputPageState extends State<ProfileInputPage> {
                   SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      'Sesuaikan 2 parameter berikut agar sistem Fuzzy-SAW menyusun rekomendasi yang paling pas.',
+                      'Sesuaikan parameter berikut agar sistem menyusun rekomendasi yang paling pas.',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 12.5,
@@ -153,6 +166,64 @@ class _ProfileInputPageState extends State<ProfileInputPage> {
                       label: _sensitivityLabels[_sensitivity.round()],
                       onChanged: (v) => setState(() => _sensitivity = v),
                     ),
+                  ),
+                ],
+              ),
+            ),
+
+            // Kategori Produk
+            SectionCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Kategori Produk',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 14.5,
+                      color: AppTheme.navy,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Pilih jenis produk skincare yang ingin direkomendasikan.',
+                    style: TextStyle(fontSize: 12, color: AppTheme.slate),
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      for (final cat in _categories)
+                        FilterChip(
+                          label: Text(cat),
+                          selected: _selectedCategories.contains(cat),
+                          selectedColor: AppTheme.coralSoft,
+                          checkmarkColor: AppTheme.coral,
+                          backgroundColor: AppTheme.ice,
+                          labelStyle: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: _selectedCategories.contains(cat)
+                                ? AppTheme.coral
+                                : AppTheme.navy,
+                          ),
+                          side: BorderSide(
+                            color: _selectedCategories.contains(cat)
+                                ? AppTheme.coral
+                                : AppTheme.border,
+                          ),
+                          onSelected: (on) {
+                            setState(() {
+                              if (on) {
+                                _selectedCategories.add(cat);
+                              } else if (_selectedCategories.length > 1) {
+                                _selectedCategories.remove(cat);
+                              }
+                            });
+                          },
+                        ),
+                    ],
                   ),
                 ],
               ),
