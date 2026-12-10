@@ -287,10 +287,10 @@ packages:
     dependency: "direct main"
     description:
       name: flutter_native_splash
-      sha256: "9db4b80b044e9af17cc4b1272137fc7ace0054d879ef8210a76adc34aaf4cdff"
+      sha256: "4fb9f4113350d3a80841ce05ebf1976a36de622af7d19aca0ca9a9911c7ff002"
       url: "https://pub.dev"
     source: hosted
-    version: "2.4.8"
+    version: "2.4.7"
   flutter_plugin_android_lifecycle:
     dependency: transitive
     description:
@@ -340,8 +340,7 @@ packages:
       sha256: "9a62a50b50b769a737bc0a8ff381f333529df3ab746b2f6b02e83760231455ba"
       url: "https://pub.dev"
     source: hosted
-<<<<<<< HEAD
-    version: "2.2.0"
+    version: "2.0.2"
   html:
     dependency: transitive
     description:
@@ -350,9 +349,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.15.7"
-=======
-    version: "2.0.2"
->>>>>>> 91fec6e17ae0f5be5b8b0726c3c45f9b9ea81907
   http:
     dependency: transitive
     description:
@@ -637,10 +633,10 @@ packages:
     dependency: transitive
     description:
       name: petitparser
-      sha256: e26319313eacfffd9bd6050936e8f737348774320a1413df686c5568abfa14f8
+      sha256: "91bd59303e9f769f108f8df05e371341b15d59e995e6806aefab827b58336675"
       url: "https://pub.dev"
     source: hosted
-    version: "7.3.0"
+    version: "7.0.2"
   platform:
     dependency: transitive
     description:
@@ -906,10 +902,10 @@ packages:
     dependency: transitive
     description:
       name: xml
-      sha256: e50aca797a31e0cc84de6fad87088c28adc6ea9f0cc41528c4218024e2253f59
+      sha256: "971043b3a0d3da28727e40ed3e0b5d18b742fa5a68665cca88e74b7876d5e025"
       url: "https://pub.dev"
     source: hosted
-    version: "7.2.0"
+    version: "6.6.1"
   yaml:
     dependency: transitive
     description:
@@ -919,10 +915,5 @@ packages:
     source: hosted
     version: "3.1.4"
 sdks:
-<<<<<<< HEAD
-  dart: ">=3.14.0 <4.0.0"
-  flutter: ">=3.47.0"
-=======
   dart: ">=3.11.4 <4.0.0"
   flutter: ">=3.41.0"
->>>>>>> 91fec6e17ae0f5be5b8b0726c3c45f9b9ea81907
