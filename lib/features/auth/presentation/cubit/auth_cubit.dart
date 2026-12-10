@@ -5,82 +5,105 @@ import 'package:skinsense/features/auth/data/auth_repository.dart';
 import 'package:skinsense/features/auth/domain/entities/auth_user.dart';
 
 class AuthState extends Equatable {
-  const AuthState({
-    this.user,
-    this.isLoading = false,
-    this.errorMessage,
-  });
+  const AuthState({this.user, this.loading = false, this.error});
 
   final AuthUser? user;
-  final bool isLoading;
-  final String? errorMessage;
+  final bool loading;
+  final String? error;
 
-  bool get isAuthenticated => user != null && user!.id.isNotEmpty;
+  bool get isAuthenticated => user != null;
+
+  AuthState copyWith({
+    AuthUser? user,
+    bool clearUser = false,
+    bool? loading,
+    String? error,
+    bool clearError = false,
+  }) {
+    return AuthState(
+      user: clearUser ? null : (user ?? this.user),
+      loading: loading ?? this.loading,
+      error: clearError ? null : (error ?? this.error),
+    );
+  }
 
   @override
-  List<Object?> get props => [user, isLoading, errorMessage];
+  List<Object?> get props => [user, loading, error];
 }
 
 class AuthCubit extends Cubit<AuthState> {
-  AuthCubit(this._repository)
-      : super(AuthState(user: _repository.getCurrentUser()));
+  AuthCubit([AuthRepository? repository])
+    : _repo = repository ?? AuthRepository(),
+      super(const AuthState()) {
+    restoreSession();
+  }
 
-  final AuthRepository _repository;
+  final AuthRepository _repo;
 
-  Future<bool> login({
-    required String identifier,
-    required String password,
-  }) async {
-    emit(AuthState(user: state.user, isLoading: true));
+  Future<void> restoreSession() async {
+    final cached = await _repo.getSavedSession();
+    if (cached != null) {
+      emit(state.copyWith(user: cached, clearError: true));
+      try {
+        final fresh = await _repo.fetchProfile();
+        emit(state.copyWith(user: fresh, clearError: true));
+      } on Failure {
+        // Jika 401 terjadi, interceptor ApiClient otomatis menghapus token;
+        // sinkronkan ulang state jika token sudah terhapus
+        final stillValid = await _repo.getSavedSession();
+        if (stillValid == null) {
+          emit(const AuthState());
+        }
+      }
+    }
+  }
+
+  Future<bool> login({required String email, required String password}) async {
+    emit(state.copyWith(loading: true, clearError: true));
     try {
-      final user = await _repository.login(
-        identifier: identifier,
-        password: password,
-      );
-      emit(AuthState(user: user, isLoading: false));
+      final user = await _repo.login(email: email, password: password);
+      emit(AuthState(user: user, loading: false));
       return true;
     } on Failure catch (f) {
-      emit(AuthState(user: null, isLoading: false, errorMessage: f.message));
-      return false;
-    } catch (e) {
-      emit(AuthState(
-        user: null,
-        isLoading: false,
-        errorMessage: 'Gagal masuk: ${e.toString().replaceFirst('Exception: ', '')}',
-      ));
+      emit(state.copyWith(loading: false, error: f.message));
       return false;
     }
   }
 
   Future<bool> register({
-    required String username,
+    required String name,
     required String email,
     required String password,
   }) async {
-    emit(AuthState(user: state.user, isLoading: true));
+    emit(state.copyWith(loading: true, clearError: true));
     try {
-      final user = await _repository.register(
-        username: username,
+      final user = await _repo.register(
+        name: name,
         email: email,
         password: password,
       );
-      emit(AuthState(user: user, isLoading: false));
+      emit(AuthState(user: user, loading: false));
       return true;
     } on Failure catch (f) {
-      emit(AuthState(user: null, isLoading: false, errorMessage: f.message));
+      emit(state.copyWith(loading: false, error: f.message));
       return false;
-    } catch (e) {
-      emit(AuthState(
-        user: null,
-        isLoading: false,
-        errorMessage: 'Gagal mendaftar: ${e.toString().replaceFirst('Exception: ', '')}',
-      ));
+    }
+  }
+
+  Future<bool> updateProfile({required String name, String? phone}) async {
+    emit(state.copyWith(loading: true, clearError: true));
+    try {
+      final updated = await _repo.updateProfile(name: name, phone: phone);
+      emit(AuthState(user: updated, loading: false));
+      return true;
+    } on Failure catch (f) {
+      emit(state.copyWith(loading: false, error: f.message));
       return false;
     }
   }
 
   Future<void> logout() async {
-    await _repository.logout();
-    emit(const AuthState(user: null, isLoading: false));
+    await _repo.logout();
+    emit(const AuthState());
   }
 }

@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:skinsense/core/constants/app_constants.dart';
 import 'package:skinsense/core/errors/failures.dart';
+import 'package:skinsense/core/network/api_client.dart';
 import 'package:skinsense/shared/models/skin_type.dart';
 
 class RemoteScanResponse {
@@ -9,24 +10,18 @@ class RemoteScanResponse {
     required this.confidence,
     required this.probabilities,
     required this.rawPayload,
+    this.historyId,
   });
 
   final SkinType skinType;
   final double confidence;
   final Map<SkinType, double> probabilities;
   final Map<String, dynamic> rawPayload;
+  final int? historyId;
 }
 
 class SkinRemoteDataSource {
-  SkinRemoteDataSource([Dio? dio])
-    : _dio =
-          dio ??
-          Dio(
-            BaseOptions(
-              connectTimeout: AppConstants.connectionTimeout,
-              receiveTimeout: AppConstants.requestTimeout,
-            ),
-          );
+  SkinRemoteDataSource([Dio? dio]) : _dio = dio ?? ApiClient.instance.dio;
 
   final Dio _dio;
 
@@ -39,7 +34,9 @@ class SkinRemoteDataSource {
   }) async {
     try {
       final cleanBase = baseUrl.replaceAll(RegExp(r'/+$'), '');
-      final url = '$cleanBase${AppConstants.classifyPath}';
+      final url = cleanBase.isNotEmpty
+          ? '$cleanBase${AppConstants.classifyPath}'
+          : AppConstants.classifyPath;
       final fileName = imagePath.split('/').last.split('\\').last;
 
       final sensitivityScore = ((sensitivity - 1) / 4 * 100).clamp(0, 100);
@@ -52,16 +49,7 @@ class SkinRemoteDataSource {
         'top_n': 50,
       });
 
-      final response = await _dio.post(
-        url,
-        data: formData,
-        options: Options(
-          headers: {
-            'Accept': 'application/json',
-            'ngrok-skip-browser-warning': 'true',
-          },
-        ),
-      );
+      final response = await _dio.post(url, data: formData);
 
       final responseData = response.data;
       if (responseData is! Map<String, dynamic>) {
@@ -104,18 +92,17 @@ class SkinRemoteDataSource {
         }
       }
 
+      final historyId = (payload['history_id'] as num?)?.toInt();
+
       return RemoteScanResponse(
         skinType: skinType,
         confidence: conf,
         probabilities: probs,
         rawPayload: payload,
+        historyId: historyId,
       );
     } on DioException catch (e) {
-      final message = e.response?.data is Map
-          ? (e.response?.data['detail'] ?? e.response?.data['message'])
-                ?.toString()
-          : null;
-      throw Failure(message ?? e.message ?? 'Gagal menghubungi server.');
+      throw ApiClient.mapException(e);
     }
   }
 }

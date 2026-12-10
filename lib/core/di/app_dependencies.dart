@@ -1,5 +1,4 @@
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:skinsense/features/auth/data/auth_datasource.dart';
 import 'package:skinsense/features/auth/data/auth_repository.dart';
 import 'package:skinsense/features/history/data/history_local_datasource.dart';
 import 'package:skinsense/features/profile/data/profile_repository.dart';
@@ -34,10 +33,7 @@ class AppDependencies {
   static Future<AppDependencies> create() async {
     final prefs = await SharedPreferences.getInstance();
     final settings = SettingsRepository(prefs);
-    final auth = AuthRepository(
-      dataSource: AuthDataSource(settings: settings),
-      prefs: prefs,
-    );
+    final auth = AuthRepository();
 
     final skinRepository = SkinRepositoryImpl(
       faceValidator: FaceValidator(),
@@ -53,8 +49,9 @@ class AppDependencies {
       history: HistoryLocalDataSource(),
       validateFace: ValidateFaceUseCase(skinRepository),
       analyzeSkin: AnalyzeSkinUseCase(skinRepository),
-      generateRecommendation:
-          GenerateRecommendationUseCase(products: ProductRepositoryImpl()),
+      generateRecommendation: GenerateRecommendationUseCase(
+        products: ProductRepositoryImpl(),
+      ),
     );
   }
 }

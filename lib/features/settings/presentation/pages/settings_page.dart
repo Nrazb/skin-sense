@@ -1,9 +1,5 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:image_picker/image_picker.dart';
-import 'package:skinsense/core/storage/profile_avatar_storage.dart';
 import 'package:skinsense/core/theme/app_theme.dart';
 import 'package:skinsense/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:skinsense/features/auth/presentation/pages/auth_page.dart';
@@ -19,198 +15,12 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
-  final ImagePicker _picker = ImagePicker();
-  String? _avatarPath;
-  String? _loadedOwnerKey;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _syncAvatarWithCurrentUser();
-  }
-
-  String? _currentUserId(AuthState authState) {
-    if (!authState.isAuthenticated || authState.user == null) return null;
-    final user = authState.user!;
-    return '${user.id}_${user.username}';
-  }
-
-  Future<void> _syncAvatarWithCurrentUser() async {
-    final authState = context.read<AuthCubit>().state;
-    final userId = _currentUserId(authState);
-    final ownerKey = userId ?? 'guest';
-
-    if (_loadedOwnerKey == ownerKey) return;
-    _loadedOwnerKey = ownerKey;
-
-    final path = await ProfileAvatarStorage.getAvatarPath(userId);
-    if (!mounted) return;
-    setState(() {
-      _avatarPath = path;
-    });
-  }
-
-  Future<void> _pickProfilePhoto(ImageSource source) async {
-    try {
-      final XFile? picked = await _picker.pickImage(
-        source: source,
-        maxWidth: 720,
-        maxHeight: 720,
-        imageQuality: 88,
-        preferredCameraDevice: CameraDevice.front,
-      );
-      if (picked == null || !mounted) return;
-
-      final authState = context.read<AuthCubit>().state;
-      final userId = _currentUserId(authState);
-
-      final savedPath = await ProfileAvatarStorage.saveAvatar(
-        userId,
-        picked.path,
-      );
-      if (!mounted) return;
-
-      setState(() {
-        _avatarPath = savedPath;
-      });
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: Color(0xFF10B981),
-          content: Text('Foto profil berhasil diperbarui.'),
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: const Color(0xFFFF5A67),
-          content: Text('Gagal mengubah foto profil: $e'),
-        ),
-      );
-    }
-  }
-
-  Future<void> _removeProfilePhoto() async {
-    final authState = context.read<AuthCubit>().state;
-    final userId = _currentUserId(authState);
-    await ProfileAvatarStorage.clearAvatar(userId);
-    if (!mounted) return;
-    setState(() {
-      _avatarPath = null;
-    });
-  }
-
-  void _showChangeAvatarSheet() {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 18, 22, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Ubah Foto Profil',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                  color: AppTheme.navy,
-                ),
-              ),
-              const SizedBox(height: 4),
-              const Text(
-                'Foto profil disimpan khusus untuk akun yang sedang aktif.',
-                style: TextStyle(fontSize: 12, color: AppTheme.slate),
-              ),
-              const SizedBox(height: 16),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const CircleAvatar(
-                  backgroundColor: Color(0xFFEAF2FC),
-                  child: Icon(
-                    Icons.photo_camera_outlined,
-                    color: AppTheme.navy,
-                  ),
-                ),
-                title: const Text(
-                  'Ambil Foto dari Kamera',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: AppTheme.navy,
-                  ),
-                ),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _pickProfilePhoto(ImageSource.camera);
-                },
-              ),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const CircleAvatar(
-                  backgroundColor: Color(0xFFEAF2FC),
-                  child: Icon(
-                    Icons.photo_library_outlined,
-                    color: AppTheme.navy,
-                  ),
-                ),
-                title: const Text(
-                  'Pilih dari Galeri',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: AppTheme.navy,
-                  ),
-                ),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _pickProfilePhoto(ImageSource.gallery);
-                },
-              ),
-              if (_avatarPath != null)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const CircleAvatar(
-                    backgroundColor: Color(0xFFFFECEE),
-                    child: Icon(
-                      Icons.delete_outline_rounded,
-                      color: Color(0xFFFF5A67),
-                    ),
-                  ),
-                  title: const Text(
-                    'Hapus Foto Profil',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFFFF5A67),
-                    ),
-                  ),
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    _removeProfilePhoto();
-                  },
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Future<void> _openAuthPage() async {
     await Navigator.of(
       context,
     ).push(MaterialPageRoute(builder: (_) => const AuthPage()));
     if (!mounted) return;
-    _loadedOwnerKey = null;
-    await _syncAvatarWithCurrentUser();
 
-    if (!mounted) return;
     final authState = context.read<AuthCubit>().state;
     final activeId = authState.isAuthenticated && authState.user != null
         ? authState.user!.id
@@ -234,7 +44,7 @@ class _SettingsPageState extends State<SettingsPage> {
         content: Text(
           isAuthenticated
               ? 'Kamu akan keluar dari akun ini dan kembali ke Mode Tamu. Data akunmu tetap tersimpan aman.'
-              : 'Semua riwayat scan sementara dan foto profil tamu di perangkat ini akan dihapus.',
+              : 'Semua riwayat scan sementara di perangkat ini akan dihapus.',
           style: const TextStyle(
             fontSize: 13,
             height: 1.45,
@@ -268,15 +78,10 @@ class _SettingsPageState extends State<SettingsPage> {
         await context.read<HistoryCubit>().loadForUser('guest');
       }
     } else {
-      await ProfileAvatarStorage.clearAvatar(null);
       if (mounted) {
         await context.read<HistoryCubit>().clear();
       }
     }
-
-    if (!mounted) return;
-    _loadedOwnerKey = null;
-    await _syncAvatarWithCurrentUser();
 
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -303,7 +108,7 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
         content: const Text(
           '• Foto wajah diproses hanya untuk analisis tipe kulit CNN.\n'
-          '• Foto profil dan riwayat setiap akun terisolasi secara terpisah sehingga tidak pernah tercampur antar-pengguna.\n'
+          '• Riwayat setiap akun terisolasi secara terpisah sehingga tidak pernah tercampur antar-pengguna.\n'
           '• Kamu dapat menghapus seluruh riwayat lokal kapan saja.',
           style: TextStyle(fontSize: 13, height: 1.5, color: AppTheme.slate),
         ),
@@ -334,7 +139,7 @@ class _SettingsPageState extends State<SettingsPage> {
           style: TextStyle(fontWeight: FontWeight.w800, color: AppTheme.navy),
         ),
         content: const Text(
-          'SkinSense ID v2.4 adalah asisten edukasi dermatologi berbasis AI (Convolutional Neural Network & Fuzzy-SAW) untuk mengenali tipe kulit wajah dan memberikan rekomendasi skincare lokal terkurasi.',
+          'SkinSense adalah asisten edukasi dermatologi berbasis AI (Convolutional Neural Network & Fuzzy-SAW) untuk mengenali tipe kulit wajah dan memberikan rekomendasi skincare lokal terkurasi.',
           style: TextStyle(fontSize: 13, height: 1.5, color: AppTheme.slate),
         ),
         actions: [
@@ -387,9 +192,6 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget build(BuildContext context) {
     return BlocListener<AuthCubit, AuthState>(
       listener: (context, authState) {
-        _loadedOwnerKey = null;
-        _syncAvatarWithCurrentUser();
-
         final activeId = authState.isAuthenticated && authState.user != null
             ? authState.user!.id
             : 'guest';
@@ -409,7 +211,6 @@ class _SettingsPageState extends State<SettingsPage> {
               : 'Belum terhubung ke akun';
 
           final totalScans = historyState.records.length;
-          final savedProductsCount = historyState.records.length * 3;
 
           return Scaffold(
             backgroundColor: const Color(0xFFF3F7FD),
@@ -494,7 +295,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                   const SizedBox(height: 16),
 
-                  // 2. Kartu Profil Utama (Avatar + Ubah Foto + Info Akun + Tombol Masuk)
+                  // 2. Kartu Profil Utama (Avatar Default + Info Akun + Tombol Masuk)
                   Container(
                     padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
@@ -512,60 +313,21 @@ class _SettingsPageState extends State<SettingsPage> {
                       children: [
                         Row(
                           children: [
-                            GestureDetector(
-                              onTap: _showChangeAvatarSheet,
-                              child: Stack(
-                                clipBehavior: Clip.none,
-                                children: [
-                                  Container(
-                                    width: 68,
-                                    height: 68,
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFEAF2FC),
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: const Color(0xFFDCE5F2),
-                                        width: 2,
-                                      ),
-                                    ),
-                                    child: ClipOval(
-                                      child: _avatarPath != null
-                                          ? Image.file(
-                                              File(_avatarPath!),
-                                              key: ValueKey(_avatarPath),
-                                              fit: BoxFit.cover,
-                                              width: 68,
-                                              height: 68,
-                                            )
-                                          : const Icon(
-                                              Icons.person_rounded,
-                                              size: 36,
-                                              color: AppTheme.navy,
-                                            ),
-                                    ),
-                                  ),
-                                  Positioned(
-                                    right: -2,
-                                    bottom: -2,
-                                    child: Container(
-                                      width: 24,
-                                      height: 24,
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFFF6B7A),
-                                        shape: BoxShape.circle,
-                                        border: Border.all(
-                                          color: Colors.white,
-                                          width: 2,
-                                        ),
-                                      ),
-                                      child: const Icon(
-                                        Icons.photo_camera_outlined,
-                                        size: 12,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                  ),
-                                ],
+                            Container(
+                              width: 64,
+                              height: 64,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFEAF2FC),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: const Color(0xFFDCE5F2),
+                                  width: 2,
+                                ),
+                              ),
+                              child: const Icon(
+                                Icons.person_rounded,
+                                size: 34,
+                                color: AppTheme.navy,
                               ),
                             ),
                             const SizedBox(width: 14),
@@ -640,7 +402,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                 child: Text(
                                   isAuthenticated
                                       ? 'Riwayat scan dan profilmu tersinkronisasi aman dengan akun SkinSense.'
-                                      : 'Simpan riwayat scan dan produk favoritmu secara permanen di cloud SkinSense.',
+                                      : 'Simpan riwayat scanmu secara permanen di cloud SkinSense.',
                                   style: const TextStyle(
                                     fontSize: 11.5,
                                     height: 1.38,
@@ -686,27 +448,12 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                   const SizedBox(height: 14),
 
-                  // 3. Dua Kartu Statistik (ANALISIS & DISIMPAN)
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _ProfileStatCard(
-                          icon: Icons.qr_code_scanner_rounded,
-                          eyebrow: 'ANALISIS',
-                          value: '$totalScans Scan Selesai',
-                          onTap: widget.onNavigateToHistory,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _ProfileStatCard(
-                          icon: Icons.bookmark_rounded,
-                          eyebrow: 'DISIMPAN',
-                          value: '$savedProductsCount Skincare',
-                          onTap: widget.onNavigateToHistory,
-                        ),
-                      ),
-                    ],
+                  // 3. Kartu Statistik (ANALISIS)
+                  _ProfileStatCard(
+                    icon: Icons.qr_code_scanner_rounded,
+                    eyebrow: 'ANALISIS',
+                    value: '$totalScans Scan Selesai',
+                    onTap: widget.onNavigateToHistory,
                   ),
                   const SizedBox(height: 18),
 
@@ -735,29 +482,11 @@ class _SettingsPageState extends State<SettingsPage> {
                         ),
                       ],
                     ),
-                    child: Column(
-                      children: [
-                        _SettingsMenuTile(
-                          icon: Icons.verified_user_outlined,
-                          title: 'Privasi & Data',
-                          subtitle: 'Kelola izin & hapus semua foto saya',
-                          onTap: _showPrivacyDialog,
-                        ),
-                        const Divider(
-                          height: 1,
-                          indent: 62,
-                          endIndent: 16,
-                          color: Color(0xFFEEF3FA),
-                        ),
-                        _SettingsMenuTile(
-                          icon: Icons.bookmark_border_rounded,
-                          title: 'Produk Tersimpan',
-                          subtitle:
-                              '$savedProductsCount produk dalam daftar rekomendasi',
-                          badgeText: '$savedProductsCount Item',
-                          onTap: widget.onNavigateToHistory,
-                        ),
-                      ],
+                    child: _SettingsMenuTile(
+                      icon: Icons.verified_user_outlined,
+                      title: 'Privasi & Data',
+                      subtitle: 'Kelola izin & hapus semua foto saya',
+                      onTap: _showPrivacyDialog,
                     ),
                   ),
                   const SizedBox(height: 18),
@@ -792,7 +521,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         _SettingsMenuTile(
                           icon: Icons.info_outline_rounded,
                           title: 'Tentang SkinSense',
-                          subtitle: 'Versi 2.4 • Model AI Dermatologi',
+                          subtitle: 'Model AI Dermatologi',
                           onTap: _showAboutDialog,
                         ),
                         const Divider(
@@ -814,16 +543,17 @@ class _SettingsPageState extends State<SettingsPage> {
 
                   // 6. Kartu Reset Sesi Tamu / Keluar Akun
                   InkWell(
-                    onTap: () => _handleResetOrLogout(isAuthenticated),
                     borderRadius: BorderRadius.circular(22),
+                    onTap: () => _handleResetOrLogout(isAuthenticated),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 16,
-                        vertical: 15,
+                        vertical: 14,
                       ),
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(22),
+                        border: Border.all(color: const Color(0xFFFFD6DA)),
                         boxShadow: [
                           BoxShadow(
                             color: AppTheme.navy.withOpacity(0.04),
@@ -837,16 +567,16 @@ class _SettingsPageState extends State<SettingsPage> {
                           Container(
                             width: 38,
                             height: 38,
-                            decoration: const BoxDecoration(
-                              color: Color(0xFFEAF2FC),
-                              shape: BoxShape.circle,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFECEE),
+                              borderRadius: BorderRadius.circular(12),
                             ),
                             child: Icon(
                               isAuthenticated
                                   ? Icons.logout_rounded
-                                  : Icons.exit_to_app_rounded,
+                                  : Icons.refresh_rounded,
                               size: 19,
-                              color: AppTheme.navy,
+                              color: const Color(0xFFFF5A67),
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -859,16 +589,16 @@ class _SettingsPageState extends State<SettingsPage> {
                                       ? 'Keluar dari Akun'
                                       : 'Reset Sesi Tamu',
                                   style: const TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w800,
-                                    color: AppTheme.navy,
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFFFF5A67),
                                   ),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
                                   isAuthenticated
-                                      ? 'Kembali ke mode tamu tanpa menghapus akun'
-                                      : 'Hapus data sementara di perangkat ini',
+                                      ? 'Kembali ke Mode Tamu di perangkat ini'
+                                      : 'Hapus riwayat sementara di perangkat ini',
                                   style: const TextStyle(
                                     fontSize: 11.5,
                                     color: AppTheme.slate,
@@ -878,29 +608,39 @@ class _SettingsPageState extends State<SettingsPage> {
                             ),
                           ),
                           const Icon(
-                            Icons.refresh_rounded,
+                            Icons.chevron_right_rounded,
                             size: 20,
-                            color: AppTheme.navy,
+                            color: Color(0xFFFF5A67),
                           ),
                         ],
                       ),
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 16),
 
-                  // 7. Kotak Pernyataan Keamanan Privasi
+                  // 7. Pernyataan Keamanan Privasi
                   Container(
-                    padding: const EdgeInsets.all(14),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE8EFF9),
+                      color: Colors.white,
                       borderRadius: BorderRadius.circular(18),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppTheme.navy.withOpacity(0.03),
+                          blurRadius: 10,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
                     ),
                     child: const Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Icon(
-                          Icons.gpp_maybe_outlined,
-                          size: 19,
+                          Icons.lock_outline_rounded,
+                          size: 18,
                           color: AppTheme.navy,
                         ),
                         SizedBox(width: 10),
@@ -915,19 +655,6 @@ class _SettingsPageState extends State<SettingsPage> {
                           ),
                         ),
                       ],
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-
-                  // 8. Footer Versi
-                  const Text(
-                    'SkinSense ID v2.4 • Terdaftar dan berstandar privasi data\nmedis Indonesia.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 11,
-                      height: 1.4,
-                      fontWeight: FontWeight.w700,
-                      color: AppTheme.navy,
                     ),
                   ),
                 ],
@@ -956,10 +683,10 @@ class _ProfileStatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      onTap: onTap,
       borderRadius: BorderRadius.circular(20),
+      onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(20),
@@ -973,8 +700,15 @@ class _ProfileStatCard extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(icon, size: 21, color: AppTheme.navy),
-            const SizedBox(width: 10),
+            Container(
+              padding: const EdgeInsets.all(9),
+              decoration: BoxDecoration(
+                color: const Color(0xFFEAF2FC),
+                borderRadius: BorderRadius.circular(13),
+              ),
+              child: Icon(icon, size: 19, color: AppTheme.navy),
+            ),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -983,8 +717,8 @@ class _ProfileStatCard extends StatelessWidget {
                     eyebrow,
                     style: const TextStyle(
                       fontSize: 9.5,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.4,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.5,
                       color: AppTheme.slate,
                     ),
                   ),
@@ -994,13 +728,18 @@ class _ProfileStatCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 13,
+                      fontSize: 13.5,
                       fontWeight: FontWeight.w800,
                       color: AppTheme.navy,
                     ),
                   ),
                 ],
               ),
+            ),
+            const Icon(
+              Icons.chevron_right_rounded,
+              size: 20,
+              color: AppTheme.slate,
             ),
           ],
         ),
@@ -1014,89 +753,45 @@ class _SettingsMenuTile extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.subtitle,
-    this.badgeText,
     this.onTap,
   });
 
   final IconData icon;
   final String title;
   final String subtitle;
-  final String? badgeText;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(22),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        child: Row(
-          children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: const BoxDecoration(
-                color: Color(0xFFEAF2FC),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, size: 19, color: AppTheme.navy),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      color: AppTheme.navy,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(
-                      fontSize: 11.5,
-                      height: 1.35,
-                      color: AppTheme.slate,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (badgeText != null) ...[
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEAF2FC),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  badgeText!,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    color: AppTheme.navy,
-                  ),
-                ),
-              ),
-            ],
-            const SizedBox(width: 6),
-            const Icon(
-              Icons.chevron_right_rounded,
-              size: 20,
-              color: AppTheme.slate,
-            ),
-          ],
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      leading: Container(
+        width: 38,
+        height: 38,
+        decoration: BoxDecoration(
+          color: const Color(0xFFF3F7FD),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Icon(icon, size: 19, color: AppTheme.navy),
+      ),
+      title: Text(
+        title,
+        style: const TextStyle(
+          fontSize: 13.5,
+          fontWeight: FontWeight.w700,
+          color: AppTheme.navy,
         ),
       ),
+      subtitle: Text(
+        subtitle,
+        style: const TextStyle(fontSize: 11.5, color: AppTheme.slate),
+      ),
+      trailing: const Icon(
+        Icons.chevron_right_rounded,
+        size: 20,
+        color: AppTheme.slate,
+      ),
+      onTap: onTap,
     );
   }
 }

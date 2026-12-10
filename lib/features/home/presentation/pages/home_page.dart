@@ -200,7 +200,7 @@ class HomePage extends StatelessWidget {
                   child: _MetricChipCard(
                     icon: Icons.check_circle_outline_rounded,
                     eyebrow: 'MODEL CNN',
-                    value: '98.4% Akurasi',
+                    value: '71,43% Akurasi',
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -398,105 +398,6 @@ class HomePage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-
-            // 6. Skincare Terstandar Medis Banner Card
-            InkWell(
-              onTap: onScanTap,
-              borderRadius: BorderRadius.circular(22),
-              child: Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(22),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppTheme.navy.withOpacity(0.04),
-                      blurRadius: 14,
-                      offset: const Offset(0, 5),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 56,
-                      height: 56,
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFFE8D1B5), Color(0xFFD5B692)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: const Icon(
-                        Icons.verified_outlined,
-                        color: Colors.white,
-                        size: 26,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                width: 6,
-                                height: 6,
-                                decoration: const BoxDecoration(
-                                  color: AppTheme.coral,
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-                              const SizedBox(width: 5),
-                              const Flexible(
-                                child: Text(
-                                  'LOKAL CURATION • BPOM Certified',
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 9.5,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: 0.4,
-                                    color: AppTheme.slate,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 3),
-                          const Text(
-                            'Skincare Terstandar Medis',
-                            style: TextStyle(
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w800,
-                              color: AppTheme.navy,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          const Text(
-                            'Bahan aktif disesuaikan otomatis pasca scan.',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              color: AppTheme.slate,
-                              height: 1.35,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    const Icon(
-                      Icons.chevron_right_rounded,
-                      color: AppTheme.navy,
-                      size: 22,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
 
             // 7. Educational Medical Disclaimer Footer
             Container(

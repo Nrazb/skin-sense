@@ -26,16 +26,12 @@ class HistoryLocalDataSource {
 
   Future<void> insert(HistoryRecord record, {required String userId}) async {
     final db = await _database;
-    await db.insert(
-      'history',
-      {
-        'id': record.id,
-        'user_id': userId,
-        'created_at': record.createdAt.millisecondsSinceEpoch,
-        'payload': jsonEncode(record.toJson()),
-      },
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await db.insert('history', {
+      'id': record.id,
+      'user_id': userId,
+      'created_at': record.createdAt.millisecondsSinceEpoch,
+      'payload': jsonEncode(record.toJson()),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   Future<List<HistoryRecord>> getAll({required String userId}) async {
@@ -50,8 +46,11 @@ class HistoryLocalDataSource {
     final result = <HistoryRecord>[];
     for (final row in rows) {
       try {
-        result.add(HistoryRecord.fromJson(
-            jsonDecode(row['payload'] as String) as Map<String, dynamic>));
+        result.add(
+          HistoryRecord.fromJson(
+            jsonDecode(row['payload'] as String) as Map<String, dynamic>,
+          ),
+        );
       } catch (_) {}
     }
     return result;

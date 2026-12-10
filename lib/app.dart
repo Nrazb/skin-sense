@@ -12,6 +12,7 @@ import 'package:skinsense/features/profile/presentation/cubit/profile_cubit.dart
 import 'package:skinsense/features/recommendation/domain/usecases/generate_recommendation_usecase.dart';
 import 'package:skinsense/features/scan/presentation/bloc/scan_bloc.dart';
 import 'package:skinsense/features/settings/presentation/cubit/settings_cubit.dart';
+import 'package:skinsense/features/splash/presentation/pages/splash_page.dart';
 
 class SkinSenseApp extends StatelessWidget {
   const SkinSenseApp({super.key, required this.deps});
@@ -30,7 +31,8 @@ class SkinSenseApp extends StatelessWidget {
           BlocProvider(create: (_) => AuthCubit(deps.auth)),
           BlocProvider(create: (_) => ProfileCubit(deps.profile)),
           BlocProvider(
-            create: (_) => HistoryCubit(deps.history)..loadForUser(initialUserId),
+            create: (_) =>
+                HistoryCubit(deps.history)..loadForUser(initialUserId),
           ),
           BlocProvider(
             create: (_) => ScanBloc(
@@ -55,7 +57,7 @@ class SkinSenseApp extends StatelessWidget {
               GlobalWidgetsLocalizations.delegate,
               GlobalCupertinoLocalizations.delegate,
             ],
-            home: _Gate(deps: deps),
+            home: SplashPage(nextPage: _Gate(deps: deps)),
           ),
         ),
       ),

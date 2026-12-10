@@ -33,15 +33,16 @@ class SkinRepositoryImpl implements SkinRepository {
 
   @override
   Future<SkinAnalysis> analyze(String imagePath) async {
-    final url = _settings.serverUrl;
+    final url = _settings.serverUrl.trim();
     final savedPath = await _persistImage(imagePath);
 
     if (url.isNotEmpty) {
       try {
         final remoteRes = await _remote.classify(
           baseUrl: url,
-          imagePath: imagePath,
+          imagePath: savedPath,
         );
+
         return SkinAnalysis(
           id: DateTime.now().microsecondsSinceEpoch.toString(),
           imagePath: savedPath,
@@ -51,6 +52,7 @@ class SkinRepositoryImpl implements SkinRepository {
           createdAt: DateTime.now(),
           source: AnalysisSource.server,
           serverPayload: remoteRes.rawPayload,
+          serverHistoryId: remoteRes.historyId,
         );
       } on Failure {
         rethrow;
@@ -60,7 +62,7 @@ class SkinRepositoryImpl implements SkinRepository {
     }
 
     // Fallback on-device jika URL server dikosongkan
-    final rawProbs = await _local.classify(imagePath);
+    final rawProbs = await _local.classify(savedPath);
     final normalized = _normalize(rawProbs);
     final best = normalized.entries.reduce(
       (a, b) => a.value >= b.value ? a : b,
