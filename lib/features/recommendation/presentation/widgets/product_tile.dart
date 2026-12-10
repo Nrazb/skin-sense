@@ -11,7 +11,6 @@ class ProductTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = item.product;
-    final changed = item.fixedRank != null && item.fixedRank != item.rank;
     final isTop = item.rank == 1;
 
     return Container(
@@ -57,7 +56,10 @@ class ProductTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
                       p.brand.toUpperCase(),
@@ -68,11 +70,30 @@ class ProductTile extends StatelessWidget {
                         color: AppTheme.slate,
                       ),
                     ),
-                    if (isTop) ...[
-                      const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTheme.ice,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        p.categoryDisplay,
+                        style: const TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.navy,
+                        ),
+                      ),
+                    ),
+                    if (isTop)
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 7, vertical: 2),
+                          horizontal: 7,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: AppTheme.coralSoft,
                           borderRadius: BorderRadius.circular(6),
@@ -86,10 +107,9 @@ class ProductTile extends StatelessWidget {
                           ),
                         ),
                       ),
-                    ],
                   ],
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 4),
                 Text(
                   p.name,
                   style: const TextStyle(
@@ -98,48 +118,15 @@ class ProductTile extends StatelessWidget {
                     color: AppTheme.navy,
                   ),
                 ),
-                const SizedBox(height: 5),
-                Row(
-                  children: [
-                    Text(
-                      Formatters.rupiah(p.price),
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                        color: AppTheme.navy,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    const Icon(Icons.star_rounded,
-                        size: 15, color: AppTheme.gold),
-                    const SizedBox(width: 2),
-                    Text(
-                      '${p.rating}',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.slate,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Kandungan: ${p.ingredients.take(3).join(', ')}',
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    height: 1.35,
-                    color: AppTheme.slate,
-                  ),
-                ),
-                if (changed) ...[
+                if (p.ingredients.isNotEmpty) ...[
                   const SizedBox(height: 6),
                   Text(
-                    'SAW bobot tetap: peringkat #${item.fixedRank}',
+                    'Perhatian kandungan: ${p.ingredients.join(', ')}',
                     style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 11.5,
+                      height: 1.35,
                       color: AppTheme.coral,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],

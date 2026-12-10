@@ -6,7 +6,7 @@ enum AnalysisSource {
   onDevice;
 
   String get label => this == AnalysisSource.server
-      ? 'Model CNN (server)'
+      ? 'Model CNN MobileNetV2 (server)'
       : 'Estimasi demo di perangkat';
 }
 
@@ -19,6 +19,7 @@ class SkinAnalysis extends Equatable {
     required this.probabilities,
     required this.createdAt,
     required this.source,
+    this.serverPayload,
   });
 
   final String id;
@@ -28,25 +29,28 @@ class SkinAnalysis extends Equatable {
   final Map<SkinType, double> probabilities;
   final DateTime createdAt;
   final AnalysisSource source;
+  final Map<String, dynamic>? serverPayload;
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'image_path': imagePath,
-        'skin_type': skinType.name,
-        'confidence': confidence,
-        'probabilities': {
-          for (final e in probabilities.entries) e.key.name: e.value,
-        },
-        'created_at': createdAt.toIso8601String(),
-        'source': source.name,
-      };
+    'id': id,
+    'image_path': imagePath,
+    'skin_type': skinType.name,
+    'confidence': confidence,
+    'probabilities': {
+      for (final e in probabilities.entries) e.key.name: e.value,
+    },
+    'created_at': createdAt.toIso8601String(),
+    'source': source.name,
+    if (serverPayload != null) 'server_payload': serverPayload,
+  };
 
   factory SkinAnalysis.fromJson(Map<String, dynamic> json) {
     final rawProbs = (json['probabilities'] as Map).cast<String, dynamic>();
     return SkinAnalysis(
       id: json['id'] as String,
       imagePath: json['image_path'] as String,
-      skinType: SkinType.fromName(json['skin_type'] as String) ?? SkinType.normal,
+      skinType:
+          SkinType.fromName(json['skin_type'] as String) ?? SkinType.normal,
       confidence: (json['confidence'] as num).toDouble(),
       probabilities: {
         for (final e in rawProbs.entries)
@@ -58,10 +62,19 @@ class SkinAnalysis extends Equatable {
         (s) => s.name == json['source'],
         orElse: () => AnalysisSource.onDevice,
       ),
+      serverPayload: (json['server_payload'] as Map?)?.cast<String, dynamic>(),
     );
   }
 
   @override
-  List<Object?> get props =>
-      [id, imagePath, skinType, confidence, probabilities, createdAt, source];
+  List<Object?> get props => [
+    id,
+    imagePath,
+    skinType,
+    confidence,
+    probabilities,
+    createdAt,
+    source,
+    serverPayload,
+  ];
 }

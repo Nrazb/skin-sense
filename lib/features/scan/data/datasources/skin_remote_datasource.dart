@@ -3,35 +3,64 @@ import 'package:skinsense/core/constants/app_constants.dart';
 import 'package:skinsense/core/errors/failures.dart';
 import 'package:skinsense/shared/models/skin_type.dart';
 
+class RemoteScanResponse {
+  const RemoteScanResponse({
+    required this.skinType,
+    required this.confidence,
+    required this.probabilities,
+    required this.rawPayload,
+  });
+
+  final SkinType skinType;
+  final double confidence;
+  final Map<SkinType, double> probabilities;
+  final Map<String, dynamic> rawPayload;
+}
+
 class SkinRemoteDataSource {
   SkinRemoteDataSource([Dio? dio])
-      : _dio = dio ??
-            Dio(
-              BaseOptions(
-                connectTimeout: AppConstants.connectionTimeout,
-                receiveTimeout: AppConstants.requestTimeout,
-              ),
-            );
+    : _dio =
+          dio ??
+          Dio(
+            BaseOptions(
+              connectTimeout: AppConstants.connectionTimeout,
+              receiveTimeout: AppConstants.requestTimeout,
+            ),
+          );
 
   final Dio _dio;
 
-  Future<Map<SkinType, double>> classify({
+  Future<RemoteScanResponse> classify({
     required String baseUrl,
     required String imagePath,
+    int sensitivity = 3,
+    List<String> avoidedIngredients = const [],
+    List<String> categories = const [],
   }) async {
     try {
       final cleanBase = baseUrl.replaceAll(RegExp(r'/+$'), '');
       final url = '$cleanBase${AppConstants.classifyPath}';
       final fileName = imagePath.split('/').last.split('\\').last;
 
+      final sensitivityScore = ((sensitivity - 1) / 4 * 100).clamp(0, 100);
+
       final formData = FormData.fromMap({
         'file': await MultipartFile.fromFile(imagePath, filename: fileName),
+        'sensitivity': sensitivityScore,
+        'avoided_ingredients': avoidedIngredients.join(','),
+        if (categories.isNotEmpty) 'categories': categories.join(','),
+        'top_n': 50,
       });
 
       final response = await _dio.post(
         url,
         data: formData,
-        options: Options(headers: {'Accept': 'application/json'}),
+        options: Options(
+          headers: {
+            'Accept': 'application/json',
+            'ngrok-skip-browser-warning': 'true',
+          },
+        ),
       );
 
       final responseData = response.data;
@@ -39,35 +68,52 @@ class SkinRemoteDataSource {
         throw const Failure('Format respons server tidak dikenali.');
       }
 
-      if (responseData.containsKey('success') && responseData['success'] != true) {
-        throw Failure(
-          responseData['message']?.toString() ?? 'Deteksi jenis kulit gagal.',
-        );
-      }
-
       final payload = responseData['data'] is Map<String, dynamic>
           ? responseData['data'] as Map<String, dynamic>
           : responseData;
 
-      final raw = (payload['probabilities'] as Map?)?.cast<String, dynamic>();
-      if (raw == null) {
-        throw const Failure('Respons server tidak berisi probabilitas.');
+      final rawSkinType = payload['skin_type']?.toString();
+      final skinType = rawSkinType != null
+          ? SkinType.fromName(rawSkinType)
+          : null;
+      if (skinType == null) {
+        throw const Failure(
+          'Respons server tidak berisi tipe kulit yang valid.',
+        );
       }
 
-      final result = <SkinType, double>{};
-      for (final entry in raw.entries) {
-        final type = SkinType.fromName(entry.key);
-        if (type != null && entry.value is num) {
-          result[type] = (entry.value as num).toDouble();
+      final rawConf = (payload['confidence'] as num?)?.toDouble() ?? 0.0;
+      final conf = (rawConf > 1.0 ? rawConf / 100.0 : rawConf).clamp(0.0, 1.0);
+
+      final Map<SkinType, double> probs = {};
+      final rawProbs = (payload['probabilities'] as Map?)
+          ?.cast<String, dynamic>();
+      if (rawProbs != null && rawProbs.isNotEmpty) {
+        for (final entry in rawProbs.entries) {
+          final t = SkinType.fromName(entry.key);
+          if (t != null && entry.value is num) {
+            final v = (entry.value as num).toDouble();
+            probs[t] = v > 1.0 ? v / 100.0 : v;
+          }
+        }
+      } else {
+        final remainder = (1.0 - conf).clamp(0.0, 1.0);
+        final otherShare = remainder / (SkinType.values.length - 1);
+        for (final t in SkinType.values) {
+          probs[t] = (t == skinType) ? conf : otherShare;
         }
       }
-      if (result.isEmpty) {
-        throw const Failure('Probabilitas tipe kulit dari server kosong.');
-      }
-      return result;
+
+      return RemoteScanResponse(
+        skinType: skinType,
+        confidence: conf,
+        probabilities: probs,
+        rawPayload: payload,
+      );
     } on DioException catch (e) {
       final message = e.response?.data is Map
-          ? (e.response?.data['detail'] ?? e.response?.data['message'])?.toString()
+          ? (e.response?.data['detail'] ?? e.response?.data['message'])
+                ?.toString()
           : null;
       throw Failure(message ?? e.message ?? 'Gagal menghubungi server.');
     }

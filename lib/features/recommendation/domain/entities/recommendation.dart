@@ -1,5 +1,4 @@
 import 'package:equatable/equatable.dart';
-import 'package:skinsense/features/recommendation/domain/entities/need_profile.dart';
 import 'package:skinsense/features/recommendation/domain/entities/product.dart';
 
 class RoutineStep extends Equatable {
@@ -12,6 +11,51 @@ class RoutineStep extends Equatable {
   List<Object?> get props => [title, detail];
 }
 
+class TreatmentRecommendation extends Equatable {
+  const TreatmentRecommendation({
+    required this.rank,
+    required this.treatmentId,
+    required this.name,
+    required this.category,
+    required this.description,
+    required this.score,
+  });
+
+  final int rank;
+  final String treatmentId;
+  final String name;
+  final String category;
+  final String description;
+  final double score;
+
+  String get categoryLabel {
+    final clean = category.replaceAll('_', ' ').trim();
+    if (clean.isEmpty) return '';
+    return clean[0].toUpperCase() + clean.substring(1).toLowerCase();
+  }
+
+  factory TreatmentRecommendation.fromJson(Map<String, dynamic> json) {
+    return TreatmentRecommendation(
+      rank: (json['rank'] as num?)?.toInt() ?? 1,
+      treatmentId: (json['treatment_id'] ?? '').toString(),
+      name: (json['name'] ?? '').toString(),
+      category: (json['category'] ?? '').toString(),
+      description: (json['description'] ?? '').toString(),
+      score: (json['score'] as num?)?.toDouble() ?? 0.0,
+    );
+  }
+
+  @override
+  List<Object?> get props => [
+    rank,
+    treatmentId,
+    name,
+    category,
+    description,
+    score,
+  ];
+}
+
 class RankedProduct extends Equatable {
   const RankedProduct({
     required this.product,
@@ -21,41 +65,27 @@ class RankedProduct extends Equatable {
   });
 
   final Product product;
-
-  /// Nilai preferensi SAW (0-1).
   final double score;
-
-  /// Peringkat pada Fuzzy-SAW (bobot dinamis).
   final int rank;
-
-  /// Peringkat pada SAW berbobot tetap (pembanding).
   final int? fixedRank;
 
   RankedProduct withFixedRank(int value) => RankedProduct(
-      product: product, score: score, rank: rank, fixedRank: value);
+    product: product,
+    score: score,
+    rank: rank,
+    fixedRank: value,
+  );
 
   @override
   List<Object?> get props => [product, score, rank, fixedRank];
 }
 
 class Recommendation extends Equatable {
-  const Recommendation({
-    required this.need,
-    required this.morning,
-    required this.night,
-    required this.recommendedIngredients,
-    required this.avoidedIngredients,
-    required this.products,
-  });
+  const Recommendation({required this.treatments, required this.products});
 
-  final NeedProfile need;
-  final List<RoutineStep> morning;
-  final List<RoutineStep> night;
-  final List<String> recommendedIngredients;
-  final List<String> avoidedIngredients;
-  final Map<ProductCategory, List<RankedProduct>> products;
+  final List<TreatmentRecommendation> treatments;
+  final List<RankedProduct> products;
 
   @override
-  List<Object?> get props =>
-      [need, morning, night, recommendedIngredients, avoidedIngredients, products];
+  List<Object?> get props => [treatments, products];
 }

@@ -7,11 +7,9 @@ import 'package:skinsense/features/auth/presentation/pages/auth_page.dart';
 import 'package:skinsense/features/history/domain/entities/history_record.dart';
 import 'package:skinsense/features/history/presentation/cubit/history_cubit.dart';
 import 'package:skinsense/features/profile/domain/entities/user_profile.dart';
-import 'package:skinsense/features/recommendation/domain/entities/product.dart';
 import 'package:skinsense/features/recommendation/domain/entities/recommendation.dart';
 import 'package:skinsense/features/recommendation/domain/usecases/generate_recommendation_usecase.dart';
 import 'package:skinsense/features/recommendation/presentation/cubit/recommendation_cubit.dart';
-import 'package:skinsense/features/recommendation/presentation/widgets/need_meter.dart';
 import 'package:skinsense/features/recommendation/presentation/widgets/product_tile.dart';
 import 'package:skinsense/features/scan/domain/entities/skin_analysis.dart';
 import 'package:skinsense/shared/widgets/disclaimer_banner.dart';
@@ -113,9 +111,9 @@ class _BodyState extends State<_Body> {
 
     setState(() => _saving = true);
     await context.read<HistoryCubit>().add(
-          HistoryRecord(analysis: widget.analysis, profile: widget.profile),
-          userId: user.id,
-        );
+      HistoryRecord(analysis: widget.analysis, profile: widget.profile),
+      userId: user.id,
+    );
 
     if (!mounted) return;
     setState(() {
@@ -138,11 +136,12 @@ class _BodyState extends State<_Body> {
   Widget build(BuildContext context) {
     final type = widget.analysis.skinType;
     final rec = widget.rec;
+    final selectedCatsText = widget.profile.preferredCategories.join(', ');
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 6, 20, 28),
       children: [
-        // Navy Summary Header Card
+        // Header Ringkasan Hasil
         Container(
           margin: const EdgeInsets.only(bottom: 14),
           padding: const EdgeInsets.all(18),
@@ -157,11 +156,16 @@ class _BodyState extends State<_Body> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Container(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 4),
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: AppTheme.coral,
                       borderRadius: BorderRadius.circular(20),
@@ -175,9 +179,16 @@ class _BodyState extends State<_Body> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
                   Text(
-                    'Sensitivitas ${widget.profile.sensitivity}/5',
+                    'Keyakinan ${Formatters.percent(widget.analysis.confidence)}',
+                    style: TextStyle(
+                      color: Colors.white.withOpacity(0.85),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    '• Sensitivitas ${widget.profile.sensitivity}/5',
                     style: TextStyle(
                       color: Colors.white.withOpacity(0.8),
                       fontSize: 12,
@@ -187,76 +198,20 @@ class _BodyState extends State<_Body> {
               ),
               const SizedBox(height: 10),
               const Text(
-                'Rekomendasi Personal Fuzzy-SAW',
+                'Hasil Rekomendasi',
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              const SizedBox(height: 4),
-              Text(
-                'Anggaran maks. ${Formatters.rupiah(widget.profile.maxBudget)} per produk',
-                style: TextStyle(
-                  color: Colors.white.withOpacity(0.78),
-                  fontSize: 12.5,
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        // Profil Kebutuhan Kulit
-        SectionCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Row(
-                children: [
-                  Icon(Icons.analytics_outlined,
-                      size: 19, color: AppTheme.navy),
-                  SizedBox(width: 8),
-                  Text(
-                    'Profil Kebutuhan Kulit',
-                    style: TextStyle(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w800,
-                      color: AppTheme.navy,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              NeedMeter(
-                label: 'Kontrol Minyak',
-                value: rec.need.oilControl,
-                color: AppTheme.coral,
-              ),
-              NeedMeter(
-                label: 'Hidrasi',
-                value: rec.need.hydration,
-                color: AppTheme.periwinkle,
-              ),
-              NeedMeter(
-                label: 'Kelembutan',
-                value: rec.need.gentleness,
-                color: AppTheme.emerald,
-              ),
-              if (rec.need.activations.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: AppTheme.ice,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    'Aturan fuzzy aktif: ${rec.need.activations.take(2).map((a) => '${a.description} (${a.strength.toStringAsFixed(2)})').join('; ')}.',
-                    style: const TextStyle(
-                      fontSize: 11.5,
-                      color: AppTheme.slate,
-                      height: 1.4,
-                    ),
+              if (selectedCatsText.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(
+                  'Kategori: $selectedCatsText',
+                  style: TextStyle(
+                    color: Colors.white.withOpacity(0.82),
+                    fontSize: 12,
                   ),
                 ),
               ],
@@ -264,7 +219,7 @@ class _BodyState extends State<_Body> {
           ),
         ),
 
-        // Segmented Toggle: Perawatan vs Produk
+        // Segmented Toggle: Perawatan vs Peringkat Produk
         Container(
           margin: const EdgeInsets.only(bottom: 14),
           padding: const EdgeInsets.all(4),
@@ -277,7 +232,7 @@ class _BodyState extends State<_Body> {
             children: [
               Expanded(
                 child: _SegmentButton(
-                  label: 'Perawatan & Bahan',
+                  label: 'Perawatan',
                   icon: Icons.spa_outlined,
                   selected: _tabIndex == 0,
                   onTap: () => setState(() => _tabIndex = 0),
@@ -296,125 +251,32 @@ class _BodyState extends State<_Body> {
         ),
 
         if (_tabIndex == 0) ...[
-          _RoutineCard(
-            title: 'Rutinitas Pagi',
-            badge: 'AM',
-            icon: Icons.wb_sunny_outlined,
-            accentColor: AppTheme.gold,
-            steps: rec.morning,
-          ),
-          _RoutineCard(
-            title: 'Rutinitas Malam',
-            badge: 'PM',
-            icon: Icons.nightlight_outlined,
-            accentColor: AppTheme.periwinkle,
-            steps: rec.night,
-          ),
-          SectionCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Row(
-                  children: [
-                    Icon(Icons.check_circle_outline_rounded,
-                        size: 18, color: AppTheme.emerald),
-                    SizedBox(width: 6),
-                    Text(
-                      'Bahan Aktif yang Cocok',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        color: AppTheme.navy,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                _Chips(
-                  items: rec.recommendedIngredients,
-                  color: AppTheme.navy,
-                  bgColor: AppTheme.mist,
-                ),
-                const SizedBox(height: 16),
-                const Row(
-                  children: [
-                    Icon(Icons.block_rounded,
-                        size: 18, color: AppTheme.coral),
-                    SizedBox(width: 6),
-                    Text(
-                      'Bahan yang Dihindari',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        color: AppTheme.navy,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                _Chips(
-                  items: rec.avoidedIngredients,
-                  color: AppTheme.coral,
-                  bgColor: AppTheme.coralSoft,
-                ),
-              ],
-            ),
-          ),
+          if (rec.treatments.isEmpty)
+            const SectionCard(
+              child: Text(
+                'Belum ada rekomendasi perawatan tersedia.',
+                style: TextStyle(fontSize: 12.5, color: AppTheme.slate),
+              ),
+            )
+          else
+            for (final treatment in rec.treatments)
+              _TreatmentTile(item: treatment),
         ] else ...[
-          Padding(
-            padding: const EdgeInsets.only(left: 2, bottom: 10),
-            child: Text(
-              'Diurutkan dengan Fuzzy-SAW (maks. ${Formatters.rupiah(widget.profile.maxBudget)}/produk).',
-              style: const TextStyle(
-                fontSize: 12,
-                color: AppTheme.slate,
-                height: 1.4,
+          if (rec.products.isEmpty)
+            SectionCard(
+              child: Text(
+                'Tidak ada produk untuk kategori ($selectedCatsText) yang sesuai filter bahan.',
+                style: const TextStyle(fontSize: 12.5, color: AppTheme.slate),
               ),
-            ),
-          ),
-          for (final category in ProductCategory.values) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(2, 6, 0, 8),
-              child: Row(
-                children: [
-                  Container(
-                    width: 4,
-                    height: 16,
-                    decoration: BoxDecoration(
-                      color: AppTheme.coral,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    category.label,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      color: AppTheme.navy,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if ((rec.products[category] ?? const []).isEmpty)
-              const SectionCard(
-                child: Text(
-                  'Tidak ada produk yang memenuhi anggaran dan filter bahan. Coba naikkan anggaran atau kurangi bahan yang dihindari.',
-                  style: TextStyle(fontSize: 12.5, color: AppTheme.slate),
-                ),
-              )
-            else
-              for (final item in rec.products[category]!)
-                ProductTile(item: item),
-          ],
+            )
+          else
+            for (final item in rec.products) ProductTile(item: item),
         ],
 
         const SizedBox(height: 8),
         const DisclaimerBanner(),
         const SizedBox(height: 16),
 
-        // Primary Action: Simpan ke Riwayat (wajib Login / Daftar terlebih dahulu)
         if (!widget.isFromHistory) ...[
           FilledButton.icon(
             style: FilledButton.styleFrom(
@@ -437,9 +299,7 @@ class _BodyState extends State<_Body> {
                     size: 19,
                   ),
             label: Text(
-              _saved
-                  ? 'Tersimpan di Riwayat'
-                  : 'Simpan Hasil Scan ke Riwayat',
+              _saved ? 'Tersimpan di Riwayat' : 'Simpan Hasil Scan ke Riwayat',
             ),
           ),
           const SizedBox(height: 10),
@@ -451,6 +311,128 @@ class _BodyState extends State<_Body> {
           label: const Text('Kembali ke Beranda'),
         ),
       ],
+    );
+  }
+}
+
+class _TreatmentTile extends StatelessWidget {
+  const _TreatmentTile({required this.item});
+
+  final TreatmentRecommendation item;
+
+  @override
+  Widget build(BuildContext context) {
+    final isTop = item.rank == 1;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: isTop ? AppTheme.navy : AppTheme.border,
+          width: isTop ? 1.5 : 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppTheme.navy.withOpacity(0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: isTop ? AppTheme.navy : AppTheme.ice,
+              borderRadius: BorderRadius.circular(11),
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              '#${item.rank}',
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                fontSize: 13,
+                color: isTop ? Colors.white : AppTheme.navy,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (item.categoryLabel.isNotEmpty)
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppTheme.ice,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      item.categoryLabel,
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.navy,
+                      ),
+                    ),
+                  ),
+                Text(
+                  item.name,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
+                    color: AppTheme.navy,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  item.description,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    height: 1.4,
+                    color: AppTheme.slate,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: isTop ? AppTheme.coralSoft : AppTheme.ice,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Column(
+              children: [
+                Text(
+                  Formatters.percent(item.score),
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: isTop ? AppTheme.coral : AppTheme.navy,
+                  ),
+                ),
+                const Text(
+                  'cocok',
+                  style: TextStyle(fontSize: 10.5, color: AppTheme.slate),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -499,164 +481,6 @@ class _SegmentButton extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _RoutineCard extends StatelessWidget {
-  const _RoutineCard({
-    required this.title,
-    required this.badge,
-    required this.icon,
-    required this.accentColor,
-    required this.steps,
-  });
-
-  final String title;
-  final String badge;
-  final IconData icon;
-  final Color accentColor;
-  final List<RoutineStep> steps;
-
-  @override
-  Widget build(BuildContext context) {
-    return SectionCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(7),
-                decoration: BoxDecoration(
-                  color: accentColor.withOpacity(0.14),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(icon, color: accentColor, size: 18),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    color: AppTheme.navy,
-                  ),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                decoration: BoxDecoration(
-                  color: AppTheme.ice,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  badge,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    color: AppTheme.navy,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          for (var i = 0; i < steps.length; i++)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 24,
-                    height: 24,
-                    decoration: BoxDecoration(
-                      color: AppTheme.navy,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      '${i + 1}',
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          steps[i].title,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 13.5,
-                            color: AppTheme.navy,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          steps[i].detail,
-                          style: const TextStyle(
-                            height: 1.4,
-                            fontSize: 12.5,
-                            color: AppTheme.slate,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Chips extends StatelessWidget {
-  const _Chips({
-    required this.items,
-    required this.color,
-    required this.bgColor,
-  });
-
-  final List<String> items;
-  final Color color;
-  final Color bgColor;
-
-  @override
-  Widget build(BuildContext context) {
-    if (items.isEmpty) {
-      return const Text('-', style: TextStyle(color: AppTheme.slate));
-    }
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        for (final i in items)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: bgColor,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              i,
-              style: TextStyle(
-                fontSize: 12,
-                color: color,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-      ],
     );
   }
 }
