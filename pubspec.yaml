@@ -40,20 +40,19 @@ dev_dependencies:
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: "assets/icon/icon_app.png"
+  image_path: "assets/icon/app_icon.png"
   min_sdk_android: 21
   remove_alpha_ios: true
-  # Konfigurasi Adaptive Icon khusus Android 8.0+ (opsional tapi disarankan)
-  adaptive_icon_background: "#FFFFFF" # Ganti dengan warna hex background brand kamu
-  adaptive_icon_foreground: "assets/icon/icon_app.png"
+  adaptive_icon_background: "#082544"
+  adaptive_icon_foreground: "assets/icon/app_icon.png"
 
 flutter_native_splash:
-  color: "#FFFFFF" # Warna latar belakang layar pembuka (bisa diganti Navy "#0F172A" atau Pearl "#F8FAFC")
-  image: "assets/icon/icon_app.png" # Path gambar logo yang sama dengan icon launcher
+  color: "#082544"
+  image: "assets/icon/splash_icon.png"
   android_12:
-    image: "assets/icon/icon_app.png"
-    color: "#FFFFFF"
-    icon_background_color: "#FFFFFF"
+    image: "assets/icon/splash_icon.png"
+    color: "#082544"
+    icon_background_color: "#082544"
   ios: true
   android: true
 
@@ -61,3 +60,4 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/
+    - assets/icon/
