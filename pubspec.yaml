@@ -10,7 +10,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  camera: ^0.11.0+2
+  camera: ^0.12.2
   flutter_launcher_icons: ^0.14.3
   flutter_native_splash: ^2.4.4
 
@@ -61,3 +61,7 @@ flutter:
   assets:
     - assets/images/
     - assets/icon/
+
+dependency_overrides:
+  image_picker_android: ^0.8.13+25
+  shared_preferences_android: ^2.4.24
